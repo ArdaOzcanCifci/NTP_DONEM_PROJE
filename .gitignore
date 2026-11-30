@@ -1,0 +1,8 @@
+# Derleme ciktilari
+bin/
+obj/
+.vs/
+
+# Gizli bilgiler: baglanti dizesi ve API anahtari repoya yuklenmez
+appsettings.json
+*.user
