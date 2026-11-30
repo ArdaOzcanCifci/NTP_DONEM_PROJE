@@ -1,0 +1,138 @@
+using DevExpress.XtraEditors;
+using DevExpress.XtraGrid.Views.Grid;
+using NTP_FINAL_PROJE.Business;
+using NTP_FINAL_PROJE.Models;
+
+namespace NTP_FINAL_PROJE.UI;
+
+public class KayitPage : UserControl, IYenilenebilir
+{
+    private readonly KayitService _servis = new();
+    private List<Kayit> _kayitlar = new();
+
+    private readonly GridView _view;
+    private readonly LookUpEdit _ogrenci = new();
+    private readonly LookUpEdit _kurs = new();
+    private readonly ComboBoxEdit _durum = new();
+    private readonly CheckEdit _notVar = new() { Text = "Not girildi" };
+    private readonly SpinEdit _not = new();
+
+    public KayitPage()
+    {
+        var (grid, view) = Ui.GridOlustur();
+        _view = view;
+
+        Ui.Kolon(_view, "Id", "No", 50);
+        Ui.Kolon(_view, "Ogrenci", "Ogrenci", 170);
+        Ui.Kolon(_view, "Kurs", "Kurs", 200);
+        Ui.Kolon(_view, "KayitTarihi", "Kayit Tarihi", 100, "tarih");
+        Ui.Kolon(_view, "Durum", "Durum", 110);
+        Ui.Kolon(_view, "Not", "Not", 60);
+
+        var panel = new EditorPaneli();
+        _durum.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
+        _durum.Properties.Items.AddRange(Enum.GetNames<KayitDurumu>());
+        panel.Ekle("Ogrenci", _ogrenci);
+        panel.Ekle("Kurs", _kurs);
+        panel.Ekle("Durum", _durum);
+        panel.Ekle("", _notVar);
+        _not.Properties.IsFloatValue = false;
+        _not.Properties.MinValue = 0;
+        _not.Properties.MaxValue = 100;
+        panel.Ekle("Not (0-100)", _not);
+
+        panel.Buton("Yeni", (_, _) => Temizle());
+        panel.Buton("Yenile", (_, _) => Ui.HataYakala(Yenile));
+        panel.Buton("Kayit Ekle", (_, _) => Ui.HataYakala(Ekle));
+        panel.Buton("Guncelle", (_, _) => Ui.HataYakala(Guncelle));
+        panel.Buton("Sil", (_, _) => Ui.HataYakala(Sil));
+
+        Controls.Add(grid);
+        Controls.Add(panel);
+
+        _view.FocusedRowChanged += (_, _) => Doldur();
+        Ui.HataYakala(Yenile);
+    }
+
+    public void Yenile()
+    {
+        _kayitlar = _servis.Listele();
+        var ogrenciler = new OgrenciService().Listele();
+        var kurslar = new KursService().Listele();
+
+        Ui.LookupBagla(_ogrenci, ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Ogrenci");
+        Ui.LookupBagla(_kurs, kurslar, nameof(Kurs.Ad), nameof(Kurs.Id), "Kurs");
+
+        _view.GridControl.DataSource = _kayitlar.Select(k => new
+        {
+            k.Id,
+            Ogrenci = k.Ogrenci?.TamAd ?? "",
+            Kurs = k.Kurs?.Ad ?? "",
+            k.KayitTarihi,
+            Durum = k.Durum.ToString(),
+            k.Not
+        }).ToList();
+
+        if (_view.RowCount > 0) _view.FocusedRowHandle = 0; else Temizle();
+    }
+
+    private int? SeciliId()
+    {
+        if (_view.FocusedRowHandle < 0) return null;
+        return Convert.ToInt32(_view.GetFocusedRowCellValue("Id"));
+    }
+
+    private void Doldur()
+    {
+        int? id = SeciliId();
+        if (id == null) return;
+        var kayit = _kayitlar.FirstOrDefault(k => k.Id == id);
+        if (kayit == null) return;
+
+        _ogrenci.EditValue = kayit.OgrenciId;
+        _kurs.EditValue = kayit.KursId;
+        _durum.SelectedIndex = (int)kayit.Durum;
+        _notVar.Checked = kayit.Not.HasValue;
+        _not.Value = kayit.Not ?? 0;
+    }
+
+    private void Temizle()
+    {
+        _ogrenci.EditValue = null;
+        _kurs.EditValue = null;
+        _durum.SelectedIndex = 0;
+        _notVar.Checked = false;
+        _not.Value = 0;
+    }
+
+    private void Ekle()
+    {
+        int ogrenciId = _ogrenci.EditValue == null ? 0 : Convert.ToInt32(_ogrenci.EditValue);
+        int kursId = _kurs.EditValue == null ? 0 : Convert.ToInt32(_kurs.EditValue);
+        _servis.Ekle(ogrenciId, kursId);
+        Yenile();
+        Ui.Bilgi("Kayit eklendi.");
+    }
+
+    private void Guncelle()
+    {
+        int? id = SeciliId();
+        if (id == null) throw new IslemKuraliException("Guncellenecek kaydi listeden secin.");
+        var kayit = _kayitlar.First(k => k.Id == id);
+
+        kayit.Durum = (KayitDurumu)Math.Max(0, _durum.SelectedIndex);
+        kayit.Not = _notVar.Checked ? (int)_not.Value : null;
+        _servis.Guncelle(kayit);
+        Yenile();
+        Ui.Bilgi("Kayit guncellendi.");
+    }
+
+    private void Sil()
+    {
+        int? id = SeciliId();
+        if (id == null) throw new IslemKuraliException("Silinecek kaydi listeden secin.");
+        if (!Ui.Onay("Secili kayit silinsin mi?")) return;
+        _servis.Sil(id.Value);
+        Yenile();
+    }
+}
