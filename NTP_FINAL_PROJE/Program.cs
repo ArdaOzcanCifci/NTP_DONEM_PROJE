@@ -1,3 +1,4 @@
+using DevExpress.LookAndFeel;
 using DevExpress.XtraEditors;
 using NTP_FINAL_PROJE.DataAccess;
 using NTP_FINAL_PROJE.UI;
@@ -10,6 +11,11 @@ namespace NTP_FINAL_PROJE
         static void Main()
         {
             ApplicationConfiguration.Initialize();
+            Application.SetDefaultFont(new Font("Segoe UI", 9.25F));
+            WindowsFormsSettings.SetPerMonitorDpiAware();
+            GC.KeepAlive(typeof(DevExpress.UserSkins.BonusSkins)); // BonusSkins assembly'sini yukleyip skinleri kaydettirir
+            UserLookAndFeel.Default.SetSkinStyle("The Bezier");
+            DevExpress.XtraGrid.Localization.GridLocalizer.Active = new Ui.TrGridLocalizer();
 
             try
             {

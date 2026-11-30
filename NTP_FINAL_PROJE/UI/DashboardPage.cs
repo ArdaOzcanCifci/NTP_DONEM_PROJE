@@ -27,37 +27,46 @@ public class DashboardPage : UserControl, IYenilenebilir
         var ust = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
-            Height = 110,
-            Padding = new Padding(12),
+            Height = 116,
+            Padding = new Padding(0, 0, 0, 12),
             WrapContents = false
         };
+        string[] vurgular = { "#4C6EF5", "#12B886", "#F59F00", "#7048E8", "#1098AD", "#FA5252" };
+        int i = 0;
         foreach (string baslik in new[]
                  { "Toplam Kurs", "Aktif Kurs", "Egitmen", "Ogrenci", "Aktif Kayit", "Toplam Gelir (TL)" })
         {
             var kart = new Panel
             {
-                Width = 170,
-                Height = 80,
-                Margin = new Padding(0, 0, 12, 0),
-                BackColor = Color.FromArgb(240, 244, 250)
+                Width = 186,
+                Height = 92,
+                Margin = new Padding(0, 0, 14, 0),
+                BackColor = Color.FromArgb(246, 247, 251)
             };
+            kart.Controls.Add(new Panel
+            {
+                Dock = DockStyle.Left,
+                Width = 5,
+                BackColor = ColorTranslator.FromHtml(vurgular[i])
+            });
             var baslikLbl = new Label
             {
                 Text = baslik,
                 AutoSize = true,
-                Location = new Point(10, 8),
-                ForeColor = Color.FromArgb(90, 100, 120)
+                Location = new Point(16, 10),
+                ForeColor = Color.FromArgb(95, 105, 125)
             };
             var degerLbl = new LabelControl
             {
                 Text = "-",
-                Location = new Point(10, 32),
-                Appearance = { Font = new Font("Segoe UI", 16F, FontStyle.Bold) }
+                Location = new Point(16, 36),
+                Appearance = { Font = new Font("Segoe UI Semibold", 17F, FontStyle.Bold) }
             };
             kart.Controls.Add(baslikLbl);
             kart.Controls.Add(degerLbl);
             ust.Controls.Add(kart);
             _kartlar[baslik] = degerLbl;
+            i++;
         }
 
         var yenileBtn = new SimpleButton { Text = "Yenile", Dock = DockStyle.Bottom, Height = 34 };

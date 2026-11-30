@@ -20,7 +20,10 @@ internal static class Ui
         grid.ViewCollection.Add(view);
         view.OptionsBehavior.Editable = false;
         view.OptionsView.ShowGroupPanel = false;
-        view.OptionsView.ColumnAutoWidth = false;
+        view.OptionsView.ColumnAutoWidth = true;
+        view.RowHeight = 28;
+        view.Appearance.HeaderPanel.Options.UseTextOptions = true;
+        view.Appearance.HeaderPanel.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
         view.OptionsFind.AlwaysVisible = true;
         view.OptionsFind.FindNullPrompt = "Ara...";
         view.OptionsSelection.EnableAppearanceFocusedCell = false;
@@ -95,6 +98,29 @@ internal static class Ui
 
     public static void Bilgi(string mesaj) =>
         XtraMessageBox.Show(mesaj, "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+
+    // Grid uzerindeki Find/ara metinlerini Turkcelestirir.
+    public class TrGridLocalizer : DevExpress.XtraGrid.Localization.GridLocalizer
+    {
+        public override string GetLocalizedString(DevExpress.XtraGrid.Localization.GridStringId id)
+        {
+            if (id.ToString().Contains("Find")) return "Ara";
+            return base.GetLocalizedString(id);
+        }
+    }
+
+    // Grid'in ustune "Yeni" butonlu inceden bir arac cubugu yerlestirir.
+    public static Panel GridAlani(GridControl grid, EventHandler yeniTikla)
+    {
+        var orta = new Panel { Dock = DockStyle.Fill };
+        var arac = new DevExpress.XtraEditors.PanelControl { Dock = DockStyle.Top, Height = 46 };
+        var btn = new SimpleButton { Text = "Yeni", Size = new Size(110, 30), Location = new Point(10, 8) };
+        btn.Click += yeniTikla;
+        arac.Controls.Add(btn);
+        orta.Controls.Add(grid);
+        orta.Controls.Add(arac);
+        return orta;
+    }
 }
 
 // Sag taraftaki dikey editor paneli; etiket + kontrol ciftlerini otomatik dizer.
@@ -113,11 +139,17 @@ internal class EditorPaneli : Panel
 
     public T Ekle<T>(string baslik, T editor) where T : Control
     {
-        Controls.Add(new Label { Text = baslik, Location = new Point(12, _y), AutoSize = true });
+        Controls.Add(new Label
+        {
+            Text = baslik,
+            Location = new Point(12, _y),
+            AutoSize = true,
+            ForeColor = Color.FromArgb(95, 105, 125)
+        });
         editor.Location = new Point(12, _y + 24);
         editor.Width = 306;
         Controls.Add(editor);
-        _y += editor.Height + 36;
+        _y += editor.Height + 40;
         return editor;
     }
 
@@ -126,9 +158,9 @@ internal class EditorPaneli : Panel
         var buton = new SimpleButton
         {
             Text = metin,
-            Width = 145,
-            Height = 34,
-            Location = new Point(12 + (_butonSayisi % 2) * 161, _y + (_butonSayisi / 2) * 42)
+            Width = 148,
+            Height = 38,
+            Location = new Point(12 + (_butonSayisi % 2) * 158, _y + (_butonSayisi / 2) * 46)
         };
         buton.Click += tikla;
         Controls.Add(buton);

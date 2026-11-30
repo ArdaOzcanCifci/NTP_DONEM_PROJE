@@ -16,39 +16,69 @@ public class AsistanPage : UserControl, IYenilenebilir
     private List<Ogrenci> _ogrenciler = new();
     private List<Kayit> _kayitlar = new();
 
-    private readonly LookUpEdit _ogrenci = new() { Width = 260 };
-    private readonly SimpleButton _oneriBtn = new() { Text = "Kurs Onerisi Al", Width = 150 };
+    private readonly LookUpEdit _ogrenci = new() { Width = 300 };
+    private readonly SimpleButton _oneriBtn = new()
+        { Text = "Kurs Onerisi Al", Dock = DockStyle.Right, Width = 180 };
     private readonly MemoEdit _sonuc = new() { Dock = DockStyle.Fill };
-    private readonly MemoEdit _soru = new() { Height = 56 };
-    private readonly SimpleButton _sorBtn = new() { Text = "Asistana Sor", Width = 150 };
+    private readonly MemoEdit _soru = new() { Dock = DockStyle.Fill };
+    private readonly SimpleButton _gonderBtn = new()
+        { Text = "Gonder  (Enter)", Dock = DockStyle.Top, Height = 42 };
+    private readonly SimpleButton _temizleBtn = new()
+        { Text = "Temizle", Dock = DockStyle.Top, Height = 38 };
 
     public AsistanPage()
     {
-        var ust = new Panel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(12, 10, 12, 0) };
-        var lbl = new Label { Text = "Ogrenci:", AutoSize = true, Location = new Point(12, 14) };
-        _ogrenci.Location = new Point(80, 10);
-        _oneriBtn.Location = new Point(356, 9);
-        ust.Controls.AddRange(new Control[] { lbl, _ogrenci, _oneriBtn });
+        // --- Ust serit: ogrenci secimi + oneri butonu (Dock ile tasma olmaz) ---
+        var ust = new Panel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(0, 8, 0, 8) };
+        var sol = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 2, 0, 0) };
+        sol.Controls.Add(new Label { Text = "Ogrenci:", AutoSize = true, Margin = new Padding(0, 8, 6, 0) });
+        sol.Controls.Add(_ogrenci);
+        var oneriKutu = new Panel { Dock = DockStyle.Right, Width = 190, Padding = new Padding(8, 0, 0, 0) };
+        oneriKutu.Controls.Add(_oneriBtn);
+        ust.Controls.Add(sol);
+        ust.Controls.Add(oneriKutu);
 
-        var alt = new Panel { Dock = DockStyle.Bottom, Height = 110, Padding = new Padding(12) };
-        var sorLbl = new Label { Text = "Asistana sor (orn: \"Yazilim kategorisinde hangi kurslar var?\")", AutoSize = true, Location = new Point(12, 6) };
-        _soru.Location = new Point(12, 28);
-        _soru.Width = 600;
-        _soru.Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
-        _sorBtn.Location = new Point(628, 28);
-        _sorBtn.Anchor = AnchorStyles.Right | AnchorStyles.Top;
-        alt.Controls.AddRange(new Control[] { sorLbl, _soru, _sorBtn });
-
+        // --- Sonuc alani ---
         _sonuc.Properties.ReadOnly = true;
         _sonuc.Properties.ScrollBars = ScrollBars.Vertical;
         _sonuc.Text = "Bir ogrenci secip 'Kurs Onerisi Al' butonuna basin veya asagidan soru sorun.";
+
+        // --- Alt serit: soru + Gonder (Enter ile de gonderilir) ---
+        var alt = new Panel { Dock = DockStyle.Bottom, Height = 150, Padding = new Padding(0, 8, 0, 0) };
+        var baslik = new Label
+        {
+            Text = "Asistana sor   (Enter: gonder, Shift+Enter: yeni satir)",
+            Dock = DockStyle.Top,
+            Height = 26,
+            TextAlign = ContentAlignment.MiddleLeft,
+            ForeColor = Color.FromArgb(95, 105, 125)
+        };
+        var sag = new Panel { Dock = DockStyle.Right, Width = 190, Padding = new Padding(8, 0, 0, 0) };
+        var bosluk = new Panel { Dock = DockStyle.Top, Height = 8 };
+        sag.Controls.Add(_temizleBtn);
+        sag.Controls.Add(bosluk);
+        sag.Controls.Add(_gonderBtn);
+        alt.Controls.Add(_soru);
+        alt.Controls.Add(sag);
+        alt.Controls.Add(baslik);
 
         Controls.Add(_sonuc);
         Controls.Add(ust);
         Controls.Add(alt);
 
+        _soru.KeyDown += (s, e) =>
+        {
+            if (e.KeyCode == Keys.Enter && !e.Shift)
+            {
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                _ = Sor();
+            }
+        };
+
         _oneriBtn.Click += async (_, _) => await OneriAl();
-        _sorBtn.Click += async (_, _) => await Sor();
+        _gonderBtn.Click += async (_, _) => await Sor();
+        _temizleBtn.Click += (_, _) => { _soru.Text = ""; _soru.Focus(); };
 
         Ui.HataYakala(Yenile);
     }
@@ -62,6 +92,13 @@ public class AsistanPage : UserControl, IYenilenebilir
         Ui.LookupBagla(_ogrenci, _ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Ogrenci");
     }
 
+    private void Butonlar(bool acik)
+    {
+        _oneriBtn.Enabled = acik;
+        _gonderBtn.Enabled = acik;
+        _temizleBtn.Enabled = acik;
+    }
+
     private async Task OneriAl()
     {
         await Ui.HataYakalaAsync(async () =>
@@ -72,7 +109,7 @@ public class AsistanPage : UserControl, IYenilenebilir
             var ogrenci = _ogrenciler.First(o => o.Id == id);
             var gecmis = _kayitlar.Where(k => k.OgrenciId == id).ToList();
 
-            _oneriBtn.Enabled = _sorBtn.Enabled = false;
+            Butonlar(false);
             _sonuc.Text = "Gemini'den oneri bekleniyor...";
             try
             {
@@ -80,7 +117,7 @@ public class AsistanPage : UserControl, IYenilenebilir
             }
             finally
             {
-                _oneriBtn.Enabled = _sorBtn.Enabled = true;
+                Butonlar(true);
             }
         });
     }
@@ -89,7 +126,7 @@ public class AsistanPage : UserControl, IYenilenebilir
     {
         await Ui.HataYakalaAsync(async () =>
         {
-            _oneriBtn.Enabled = _sorBtn.Enabled = false;
+            Butonlar(false);
             _sonuc.Text = "Gemini'den yanit bekleniyor...";
             try
             {
@@ -97,7 +134,7 @@ public class AsistanPage : UserControl, IYenilenebilir
             }
             finally
             {
-                _oneriBtn.Enabled = _sorBtn.Enabled = true;
+                Butonlar(true);
             }
         });
     }

@@ -33,6 +33,7 @@ public class MainForm : Form
     {
         var sayfa = new XtraTabPage { Text = baslik };
         icerik.Dock = DockStyle.Fill;
+        icerik.Padding = new Padding(12);
         sayfa.Controls.Add(icerik);
         _sekmeler.TabPages.Add(sayfa);
     }

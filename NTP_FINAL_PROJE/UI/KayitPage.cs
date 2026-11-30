@@ -41,13 +41,12 @@ public class KayitPage : UserControl, IYenilenebilir
         _not.Properties.MaxValue = 100;
         panel.Ekle("Not (0-100)", _not);
 
-        panel.Buton("Yeni", (_, _) => Temizle());
         panel.Buton("Yenile", (_, _) => Ui.HataYakala(Yenile));
         panel.Buton("Kayit Ekle", (_, _) => Ui.HataYakala(Ekle));
         panel.Buton("Guncelle", (_, _) => Ui.HataYakala(Guncelle));
         panel.Buton("Sil", (_, _) => Ui.HataYakala(Sil));
 
-        Controls.Add(grid);
+        Controls.Add(Ui.GridAlani(grid, (_, _) => Temizle()));
         Controls.Add(panel);
 
         _view.FocusedRowChanged += (_, _) => Doldur();
