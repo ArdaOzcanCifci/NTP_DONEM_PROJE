@@ -14,7 +14,8 @@ namespace NTP_FINAL_PROJE
             Application.SetDefaultFont(new Font("Segoe UI", 9.25F));
             WindowsFormsSettings.SetPerMonitorDpiAware();
             GC.KeepAlive(typeof(DevExpress.UserSkins.BonusSkins)); // BonusSkins assembly'sini yukleyip skinleri kaydettirir
-            UserLookAndFeel.Default.SetSkinStyle("The Bezier");
+            UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+            WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 9.75F);
             DevExpress.XtraGrid.Localization.GridLocalizer.Active = new Ui.TrGridLocalizer();
 
             try
