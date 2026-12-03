@@ -23,6 +23,7 @@ public class MainForm : XtraForm
         ClientSize = new Size(1340, 820);
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1100, 680);
+        WindowState = FormWindowState.Maximized;
 
         // --- Sol menu ---
         var yan = new Panel { Dock = DockStyle.Left, Width = 236, BackColor = Color.White };

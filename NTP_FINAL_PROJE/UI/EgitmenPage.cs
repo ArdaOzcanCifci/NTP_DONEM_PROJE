@@ -23,31 +23,27 @@ public class EgitmenPage : UserControl, IYenilenebilir
         var (grid, view) = Ui.GridOlustur();
         _view = view;
 
-        Ui.Kolon(_view, "Id", "No", 50);
+        Ui.Kolon(_view, "Id", "No", 45, "orta");
         Ui.Kolon(_view, "Ad", "Ad", 120);
         Ui.Kolon(_view, "Soyad", "Soyad", 120);
         Ui.Kolon(_view, "Email", "E-posta", 180);
         Ui.Kolon(_view, "Telefon", "Telefon", 110);
-        Ui.Kolon(_view, "Brans", "Brans", 140);
-        Ui.Kolon(_view, "KursSayisi", "Kurs Sayisi", 80);
-        Ui.Kolon(_view, "Rol", "Rol Bilgisi", 180);
+        Ui.Kolon(_view, "Brans", "Branş", 140);
+        Ui.Kolon(_view, "KursSayisi", "Kurs Sayısı", 80, "orta");
+        Ui.Kolon(_view, "Rol", "Rol Bilgisi", 170);
 
-        var panel = new EditorPaneli();
+        var panel = new EditorPaneli("Eğitmen Bilgileri", "Kurslarda ders veren eğitmenin iletişim ve branş bilgileri.");
         panel.Ekle("Ad", _ad);
         panel.Ekle("Soyad", _soyad);
         panel.Ekle("E-posta", _email);
         panel.Ekle("Telefon", _telefon);
-        panel.Ekle("Brans", _brans);
+        panel.Ekle("Branş", _brans);
         _biyografi.Properties.ScrollBars = ScrollBars.Vertical;
         panel.Ekle("Biyografi", _biyografi);
 
-        panel.Buton("Yenile", (_, _) => Ui.HataYakala(Yenile));
-        panel.Buton("Ekle", (_, _) => Ui.HataYakala(Ekle));
-        panel.Buton("Guncelle", (_, _) => Ui.HataYakala(Guncelle));
-        panel.Buton("Sil", (_, _) => Ui.HataYakala(Sil));
+        panel.CrudButonlari(Yenile, Ekle, Guncelle, Sil);
 
-        Controls.Add(Ui.GridAlani(grid, (_, _) => Temizle()));
-        Controls.Add(panel);
+        Ui.SayfaKur(this, Ui.GridAlani(grid, "Eğitmen Listesi", (_, _) => Temizle()), panel);
 
         _view.FocusedRowChanged += (_, _) => Doldur();
         Ui.HataYakala(Yenile);
@@ -111,25 +107,25 @@ public class EgitmenPage : UserControl, IYenilenebilir
     {
         _servis.Ekle(EditorlerdenOku());
         Yenile();
-        Ui.Bilgi("Egitmen eklendi.");
+        Ui.Bilgi("Eğitmen eklendi.");
     }
 
     private void Guncelle()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Guncellenecek egitmeni listeden secin.");
+        if (id == null) throw new IslemKuraliException("Güncellenecek eğitmeni listeden seçin.");
         var egitmen = EditorlerdenOku();
         egitmen.Id = id.Value;
         _servis.Guncelle(egitmen);
         Yenile();
-        Ui.Bilgi("Egitmen guncellendi.");
+        Ui.Bilgi("Eğitmen güncellendi.");
     }
 
     private void Sil()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Silinecek egitmeni listeden secin.");
-        if (!Ui.Onay("Secili egitmen silinsin mi?")) return;
+        if (id == null) throw new IslemKuraliException("Silinecek eğitmeni listeden seçin.");
+        if (!Ui.Onay("Seçili eğitmen silinsin mi?")) return;
         _servis.Sil(id.Value);
         Yenile();
     }

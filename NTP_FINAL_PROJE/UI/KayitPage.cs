@@ -22,17 +22,18 @@ public class KayitPage : UserControl, IYenilenebilir
         var (grid, view) = Ui.GridOlustur();
         _view = view;
 
-        Ui.Kolon(_view, "Id", "No", 50);
-        Ui.Kolon(_view, "Ogrenci", "Ogrenci", 170);
-        Ui.Kolon(_view, "Kurs", "Kurs", 200);
-        Ui.Kolon(_view, "KayitTarihi", "Kayit Tarihi", 100, "tarih");
-        Ui.Kolon(_view, "Durum", "Durum", 110);
-        Ui.Kolon(_view, "Not", "Not", 60);
+        Ui.Kolon(_view, "Id", "No", 45, "orta");
+        Ui.Kolon(_view, "Ogrenci", "Öğrenci", 160);
+        Ui.Kolon(_view, "Kurs", "Satın Alınan Kurs", 210);
+        Ui.Kolon(_view, "Ucret", "Ücret", 100, "para");
+        Ui.Kolon(_view, "KayitTarihi", "Kayıt Tarihi", 100, "tarih");
+        Ui.Kolon(_view, "Durum", "Durum", 110, "rozet");
+        Ui.Kolon(_view, "Not", "Not", 60, "orta");
 
-        var panel = new EditorPaneli();
+        var panel = new EditorPaneli("Kayıt Bilgileri", "Öğrenciyi bir kursa kaydedin; durum ve not bilgisini güncelleyin.");
         _durum.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
-        _durum.Properties.Items.AddRange(Enum.GetNames<KayitDurumu>());
-        panel.Ekle("Ogrenci", _ogrenci);
+        _durum.Properties.Items.AddRange(Ui.DurumAdlari);
+        panel.Ekle("Öğrenci", _ogrenci);
         panel.Ekle("Kurs", _kurs);
         panel.Ekle("Durum", _durum);
         panel.Ekle("", _notVar);
@@ -41,13 +42,9 @@ public class KayitPage : UserControl, IYenilenebilir
         _not.Properties.MaxValue = 100;
         panel.Ekle("Not (0-100)", _not);
 
-        panel.Buton("Yenile", (_, _) => Ui.HataYakala(Yenile));
-        panel.Buton("Kayit Ekle", (_, _) => Ui.HataYakala(Ekle));
-        panel.Buton("Guncelle", (_, _) => Ui.HataYakala(Guncelle));
-        panel.Buton("Sil", (_, _) => Ui.HataYakala(Sil));
+        panel.CrudButonlari(Yenile, Ekle, Guncelle, Sil, "Kayıt Ekle");
 
-        Controls.Add(Ui.GridAlani(grid, (_, _) => Temizle()));
-        Controls.Add(panel);
+        Ui.SayfaKur(this, Ui.GridAlani(grid, "Kayıt Listesi", (_, _) => Temizle()), panel);
 
         _view.FocusedRowChanged += (_, _) => Doldur();
         Ui.HataYakala(Yenile);
@@ -59,7 +56,7 @@ public class KayitPage : UserControl, IYenilenebilir
         var ogrenciler = new OgrenciService().Listele();
         var kurslar = new KursService().Listele();
 
-        Ui.LookupBagla(_ogrenci, ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Ogrenci");
+        Ui.LookupBagla(_ogrenci, ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Öğrenci");
         Ui.LookupBagla(_kurs, kurslar, nameof(Kurs.Ad), nameof(Kurs.Id), "Kurs");
 
         _view.GridControl.DataSource = _kayitlar.Select(k => new
@@ -67,8 +64,9 @@ public class KayitPage : UserControl, IYenilenebilir
             k.Id,
             Ogrenci = k.Ogrenci?.TamAd ?? "",
             Kurs = k.Kurs?.Ad ?? "",
+            Ucret = k.Kurs?.Ucret ?? 0,
             k.KayitTarihi,
-            Durum = k.Durum.ToString(),
+            Durum = Ui.Ad(k.Durum),
             k.Not
         }).ToList();
 
@@ -110,27 +108,27 @@ public class KayitPage : UserControl, IYenilenebilir
         int kursId = _kurs.EditValue == null ? 0 : Convert.ToInt32(_kurs.EditValue);
         _servis.Ekle(ogrenciId, kursId);
         Yenile();
-        Ui.Bilgi("Kayit eklendi.");
+        Ui.Bilgi("Kayıt eklendi.");
     }
 
     private void Guncelle()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Guncellenecek kaydi listeden secin.");
+        if (id == null) throw new IslemKuraliException("Güncellenecek kaydı listeden seçin.");
         var kayit = _kayitlar.First(k => k.Id == id);
 
         kayit.Durum = (KayitDurumu)Math.Max(0, _durum.SelectedIndex);
         kayit.Not = _notVar.Checked ? (int)_not.Value : null;
         _servis.Guncelle(kayit);
         Yenile();
-        Ui.Bilgi("Kayit guncellendi.");
+        Ui.Bilgi("Kayıt güncellendi.");
     }
 
     private void Sil()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Silinecek kaydi listeden secin.");
-        if (!Ui.Onay("Secili kayit silinsin mi?")) return;
+        if (id == null) throw new IslemKuraliException("Silinecek kaydı listeden seçin.");
+        if (!Ui.Onay("Seçili kayıt silinsin mi?")) return;
         _servis.Sil(id.Value);
         Yenile();
     }

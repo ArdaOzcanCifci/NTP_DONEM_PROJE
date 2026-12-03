@@ -20,51 +20,47 @@ public class KursPage : UserControl, IYenilenebilir
     private readonly SpinEdit _kontenjan = new();
     private readonly DateEdit _baslangic = new();
     private readonly DateEdit _bitis = new();
-    private readonly CheckEdit _aktif = new() { Text = "Kurs aktif" };
+    private readonly CheckEdit _aktif = new() { Text = "Kurs aktif (satışta)" };
 
     public KursPage()
     {
         var (grid, view) = Ui.GridOlustur();
         _view = view;
 
-        Ui.Kolon(_view, "Id", "No", 50);
-        Ui.Kolon(_view, "Ad", "Kurs Adi", 200);
+        Ui.Kolon(_view, "Id", "No", 45, "orta");
+        Ui.Kolon(_view, "Ad", "Kurs Adı", 210);
         Ui.Kolon(_view, "Kategori", "Kategori", 110);
-        Ui.Kolon(_view, "Egitmen", "Egitmen", 150);
-        Ui.Kolon(_view, "Ucret", "Ucret (TL)", 90, "para");
-        Ui.Kolon(_view, "Kontenjan", "Kontenjan", 80);
-        Ui.Kolon(_view, "Dolu", "Kayitli", 70);
-        Ui.Kolon(_view, "BaslangicTarihi", "Baslangic", 95, "tarih");
-        Ui.Kolon(_view, "BitisTarihi", "Bitis", 95, "tarih");
-        Ui.Kolon(_view, "Aktif", "Aktif", 60);
+        Ui.Kolon(_view, "Egitmen", "Eğitmen", 140);
+        Ui.Kolon(_view, "Ucret", "Ücret", 100, "para");
+        Ui.Kolon(_view, "KayitDurumu", "Kayıt / Kont.", 95, "orta");
+        Ui.Kolon(_view, "Doluluk", "Doluluk", 120, "yuzde");
+        Ui.Kolon(_view, "BaslangicTarihi", "Başlangıç", 95, "tarih");
+        Ui.Kolon(_view, "BitisTarihi", "Bitiş", 95, "tarih");
+        Ui.Kolon(_view, "Durum", "Durum", 90, "rozet");
 
-        var panel = new EditorPaneli();
-        panel.Ekle("Kurs Adi", _ad);
+        var panel = new EditorPaneli("Kurs Bilgileri", "Listeden bir kurs seçerek düzenleyin veya \"Yeni Kayıt\" ile boş form açın.");
+        panel.Ekle("Kurs Adı", _ad);
         _aciklama.Properties.ScrollBars = ScrollBars.Vertical;
-        panel.Ekle("Aciklama", _aciklama);
-        _kategori.Properties.Items.AddRange(Enum.GetNames<KursKategorisi>());
+        panel.Ekle("Açıklama", _aciklama);
+        _kategori.Properties.Items.AddRange(Ui.KategoriAdlari);
         _kategori.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
         panel.Ekle("Kategori", _kategori);
-        panel.Ekle("Egitmen", _egitmen);
+        panel.Ekle("Eğitmen", _egitmen);
         _ucret.Properties.IsFloatValue = true;
         _ucret.Properties.MaxValue = 1_000_000;
         _ucret.Properties.Increment = 50;
-        panel.Ekle("Ucret (TL)", _ucret);
+        panel.Ekle("Ücret (₺)", _ucret);
         _kontenjan.Properties.IsFloatValue = false;
         _kontenjan.Properties.MinValue = 1;
         _kontenjan.Properties.MaxValue = 500;
         panel.Ekle("Kontenjan", _kontenjan);
-        panel.Ekle("Baslangic Tarihi", _baslangic);
-        panel.Ekle("Bitis Tarihi", _bitis);
+        panel.Ekle("Başlangıç Tarihi", _baslangic);
+        panel.Ekle("Bitiş Tarihi", _bitis);
         panel.Ekle("", _aktif);
 
-        panel.Buton("Yenile", (_, _) => Ui.HataYakala(Yenile));
-        panel.Buton("Ekle", (_, _) => Ui.HataYakala(Ekle));
-        panel.Buton("Guncelle", (_, _) => Ui.HataYakala(Guncelle));
-        panel.Buton("Sil", (_, _) => Ui.HataYakala(Sil));
+        panel.CrudButonlari(Yenile, Ekle, Guncelle, Sil);
 
-        Controls.Add(Ui.GridAlani(grid, (_, _) => Temizle()));
-        Controls.Add(panel);
+        Ui.SayfaKur(this, Ui.GridAlani(grid, "Kurs Listesi", (_, _) => Temizle()), panel);
 
         _view.FocusedRowChanged += (_, _) => Doldur();
         Ui.HataYakala(Yenile);
@@ -75,20 +71,20 @@ public class KursPage : UserControl, IYenilenebilir
         _kurslar = _servis.Listele();
         var egitmenler = _egitmenServis.Listele();
 
-        Ui.LookupBagla(_egitmen, egitmenler, nameof(Egitmen.TamAd), nameof(Egitmen.Id), "Egitmen");
+        Ui.LookupBagla(_egitmen, egitmenler, nameof(Egitmen.TamAd), nameof(Egitmen.Id), "Eğitmen");
 
         _view.GridControl.DataSource = _kurslar.Select(k => new
         {
             k.Id,
             k.Ad,
-            Kategori = k.Kategori.ToString(),
+            Kategori = Ui.Ad(k.Kategori),
             Egitmen = k.Egitmen?.TamAd ?? "",
             k.Ucret,
-            k.Kontenjan,
-            Dolu = k.AktifKayitSayisi,
+            KayitDurumu = $"{k.AktifKayitSayisi} / {k.Kontenjan}",
+            Doluluk = k.Kontenjan == 0 ? 0 : Math.Min(100, k.AktifKayitSayisi * 100 / k.Kontenjan),
             k.BaslangicTarihi,
             k.BitisTarihi,
-            k.Aktif
+            Durum = !k.Aktif ? "Pasif" : k.KalanKontenjan <= 0 ? "Dolu" : "Aktif"
         }).ToList();
 
         if (_view.RowCount > 0) _view.FocusedRowHandle = 0; else Temizle();
@@ -154,19 +150,19 @@ public class KursPage : UserControl, IYenilenebilir
     private void Guncelle()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Guncellenecek kursu listeden secin.");
+        if (id == null) throw new IslemKuraliException("Güncellenecek kursu listeden seçin.");
         var kurs = EditorlerdenOku();
         kurs.Id = id.Value;
         _servis.Guncelle(kurs);
         Yenile();
-        Ui.Bilgi("Kurs guncellendi.");
+        Ui.Bilgi("Kurs güncellendi.");
     }
 
     private void Sil()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Silinecek kursu listeden secin.");
-        if (!Ui.Onay("Secili kurs silinsin mi?")) return;
+        if (id == null) throw new IslemKuraliException("Silinecek kursu listeden seçin.");
+        if (!Ui.Onay("Seçili kurs silinsin mi?")) return;
         _servis.Sil(id.Value);
         Yenile();
     }

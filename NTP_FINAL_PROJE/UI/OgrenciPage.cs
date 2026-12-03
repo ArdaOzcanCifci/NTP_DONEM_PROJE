@@ -23,31 +23,27 @@ public class OgrenciPage : UserControl, IYenilenebilir
         var (grid, view) = Ui.GridOlustur();
         _view = view;
 
-        Ui.Kolon(_view, "Id", "No", 50);
+        Ui.Kolon(_view, "Id", "No", 45, "orta");
         Ui.Kolon(_view, "Ad", "Ad", 120);
         Ui.Kolon(_view, "Soyad", "Soyad", 120);
         Ui.Kolon(_view, "Email", "E-posta", 180);
         Ui.Kolon(_view, "Telefon", "Telefon", 110);
-        Ui.Kolon(_view, "DogumTarihi", "Dogum Tarihi", 105, "tarih");
-        Ui.Kolon(_view, "Yas", "Yas", 50);
-        Ui.Kolon(_view, "Sehir", "Sehir", 100);
-        Ui.Kolon(_view, "KayitSayisi", "Kayit Sayisi", 80);
+        Ui.Kolon(_view, "DogumTarihi", "Doğum Tarihi", 105, "tarih");
+        Ui.Kolon(_view, "Yas", "Yaş", 50, "orta");
+        Ui.Kolon(_view, "Sehir", "Şehir", 100);
+        Ui.Kolon(_view, "KayitSayisi", "Satın Aldığı Kurs", 110, "orta");
 
-        var panel = new EditorPaneli();
+        var panel = new EditorPaneli("Öğrenci Bilgileri", "Kurs satın alan öğrencinin kişisel ve iletişim bilgileri.");
         panel.Ekle("Ad", _ad);
         panel.Ekle("Soyad", _soyad);
         panel.Ekle("E-posta", _email);
         panel.Ekle("Telefon", _telefon);
-        panel.Ekle("Dogum Tarihi", _dogumTarihi);
-        panel.Ekle("Sehir", _sehir);
+        panel.Ekle("Doğum Tarihi", _dogumTarihi);
+        panel.Ekle("Şehir", _sehir);
 
-        panel.Buton("Yenile", (_, _) => Ui.HataYakala(Yenile));
-        panel.Buton("Ekle", (_, _) => Ui.HataYakala(Ekle));
-        panel.Buton("Guncelle", (_, _) => Ui.HataYakala(Guncelle));
-        panel.Buton("Sil", (_, _) => Ui.HataYakala(Sil));
+        panel.CrudButonlari(Yenile, Ekle, Guncelle, Sil);
 
-        Controls.Add(Ui.GridAlani(grid, (_, _) => Temizle()));
-        Controls.Add(panel);
+        Ui.SayfaKur(this, Ui.GridAlani(grid, "Öğrenci Listesi", (_, _) => Temizle()), panel);
 
         _view.FocusedRowChanged += (_, _) => Doldur();
         Ui.HataYakala(Yenile);
@@ -113,25 +109,25 @@ public class OgrenciPage : UserControl, IYenilenebilir
     {
         _servis.Ekle(EditorlerdenOku());
         Yenile();
-        Ui.Bilgi("Ogrenci eklendi.");
+        Ui.Bilgi("Öğrenci eklendi.");
     }
 
     private void Guncelle()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Guncellenecek ogrenciyi listeden secin.");
+        if (id == null) throw new IslemKuraliException("Güncellenecek öğrenciyi listeden seçin.");
         var ogrenci = EditorlerdenOku();
         ogrenci.Id = id.Value;
         _servis.Guncelle(ogrenci);
         Yenile();
-        Ui.Bilgi("Ogrenci guncellendi.");
+        Ui.Bilgi("Öğrenci güncellendi.");
     }
 
     private void Sil()
     {
         int? id = SeciliId();
-        if (id == null) throw new IslemKuraliException("Silinecek ogrenciyi listeden secin.");
-        if (!Ui.Onay("Secili ogrenci silinsin mi?")) return;
+        if (id == null) throw new IslemKuraliException("Silinecek öğrenciyi listeden seçin.");
+        if (!Ui.Onay("Seçili öğrenci silinsin mi?")) return;
         _servis.Sil(id.Value);
         Yenile();
     }
