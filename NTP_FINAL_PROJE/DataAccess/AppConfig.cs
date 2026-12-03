@@ -24,6 +24,20 @@ public static class AppConfig
 
     public static string GeminiModel =>
         Belge.Value.RootElement.GetProperty("Gemini").TryGetProperty("Model", out var m)
-            ? m.GetString() ?? "gemini-2.5-flash"
-            : "gemini-2.5-flash";
+            ? m.GetString() ?? "gemini-3.5-flash-lite"
+            : "gemini-3.5-flash-lite";
+
+    // Istege bagli: ana model yogunsa sirayla denenecek yedek modeller.
+    public static List<string> GeminiYedekModeller
+    {
+        get
+        {
+            var liste = new List<string>();
+            if (Belge.Value.RootElement.GetProperty("Gemini").TryGetProperty("YedekModeller", out var y) &&
+                y.ValueKind == JsonValueKind.Array)
+                foreach (var e in y.EnumerateArray())
+                    if (e.GetString() is { Length: > 0 } ad) liste.Add(ad);
+            return liste;
+        }
+    }
 }

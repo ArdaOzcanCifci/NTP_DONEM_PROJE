@@ -130,7 +130,7 @@ public class AsistanPage : UserControl, IYenilenebilir
             _sonuc.Text = "Gemini'den yanit bekleniyor...";
             try
             {
-                _sonuc.Text = await _ai.AsistanYanitla(_soru.Text.Trim(), _kurslar);
+                _sonuc.Text = await _ai.AsistanYanitla(_soru.Text.Trim(), _kurslar, Array.Empty<SohbetMesaji>());
             }
             finally
             {
