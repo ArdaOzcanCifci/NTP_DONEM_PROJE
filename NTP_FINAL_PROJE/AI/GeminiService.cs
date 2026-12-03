@@ -9,21 +9,27 @@ using NTP_FINAL_PROJE.Models;
 namespace NTP_FINAL_PROJE.AI;
 
 // Google Gemini API'sine HttpClient ile baglanan yapay zeka servisi.
-// Model yogunluk (503), kota (429) veya zaman asimi hatasi verirse sirayla yedek modelleri dener.
+// Model yogunluk (503), kota (429) veya zaman asimi hatasi verirse sirayla yedek modelleri dener;
+// yogun modeller 5 dk boyunca listenin sonuna alinir.
 public class GeminiService : IAIService
 {
     private static readonly HttpClient Http = new() { Timeout = Timeout.InfiniteTimeSpan };
-    private static readonly TimeSpan ModelZamanAsimi = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan ModelZamanAsimi = TimeSpan.FromSeconds(30);
+
+    // Gecici hata veren modeller bir sure atlanir; boylece her soruda ayni yogun model beklenmez.
+    private static readonly TimeSpan BeklemeSuresi = TimeSpan.FromMinutes(5);
+    private static readonly Dictionary<string, DateTime> YogunModeller = new();
+    private static string? _sonCalisanModel;
 
     // Ayardaki model calismazsa denenecek, genelde daha az yogun olan hafif modeller.
     private static readonly string[] VarsayilanYedekler = { "gemini-3.5-flash-lite", "gemini-flash-lite-latest" };
 
     private const string SistemTalimati =
-        "Sen 'Kurs Asistani' adinda, bir egitim/kurs merkezinin yonetim panelinde calisan yardimci bir " +
-        "yapay zekasin. Kullanicin kurs merkezinin yoneticisidir. Turkce, kisa, net ve samimi yanit ver. " +
-        "Yalnizca sana verilen katalog ve ogrenci bilgilerine dayan; katalogda olmayan bilgi uydurma, " +
-        "bilmiyorsan acikca soyle. Listelerde '- ' ile madde kullan, onemli kelimeleri **kalin** yaz. " +
-        "Basliklar (#) ve tablo kullanma.";
+        "Sen 'Kurs Asistanı' adında, bir eğitim/kurs merkezinin yönetim panelinde çalışan yardımcı bir " +
+        "yapay zekasın. Kullanıcın kurs merkezinin yöneticisidir. Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) " +
+        "doğru kullanarak kısa, net ve samimi yanıt ver. Yalnızca sana verilen katalog ve öğrenci " +
+        "bilgilerine dayan; katalogda olmayan bilgiyi uydurma, bilmiyorsan açıkça söyle. Listelerde '- ' " +
+        "ile madde kullan, önemli kelimeleri **kalın** yaz. Başlık (#) ve tablo kullanma.";
 
     public string? SonKullanilanModel { get; private set; }
 
@@ -32,14 +38,14 @@ public class GeminiService : IAIService
     {
         var gecmis = string.Join("\n", gecmisKayitlar.Select(k =>
             $"- {k.Kurs?.Ad} (Durum: {k.Durum}, Not: {(k.Not.HasValue ? k.Not.ToString() : "yok")})"));
-        if (gecmis.Length == 0) gecmis = "(henuz kurs kaydi yok)";
+        if (gecmis.Length == 0) gecmis = "(henüz kurs kaydı yok)";
 
         string prompt =
-            "Asagidaki ogrenciye katalogdan en uygun 3 kursu oner. Her oneri icin kurs adini **kalin** yaz " +
-            "ve 1-2 cumlelik gerekce ekle. Ogrencinin gecmis kurslarina ve ilgi alanina dikkat et; " +
-            "zaten kayitli oldugu, pasif veya kontenjani dolu kurslari onerme.\n\n" +
-            $"OGRENCI: {ogrenci.TamAd}, {ogrenci.Yas} yasinda, {ogrenci.Sehir}\n" +
-            $"GECMIS KAYITLAR:\n{gecmis}\n\n" +
+            "Aşağıdaki öğrenciye katalogdan en uygun 3 kursu öner. Her öneri için kurs adını **kalın** yaz " +
+            "ve 1-2 cümlelik gerekçe ekle. Öğrencinin geçmiş kurslarına ve ilgi alanına dikkat et; " +
+            "zaten kayıtlı olduğu, pasif veya kontenjanı dolu kursları önerme.\n\n" +
+            $"ÖĞRENCİ: {ogrenci.TamAd}, {ogrenci.Yas} yaşında, {ogrenci.Sehir}\n" +
+            $"GEÇMİŞ KAYITLAR:\n{gecmis}\n\n" +
             $"KATALOG:\n{KatalogOzeti(katalog)}";
 
         return await Gonder(new List<object> { Icerik("user", prompt) }, iptal);
@@ -55,7 +61,7 @@ public class GeminiService : IAIService
         var icerikler = new List<object>
         {
             Icerik("user", $"Bugunun tarihi: {DateTime.Today:dd.MM.yyyy}\nGUNCEL KURS KATALOGU:\n{KatalogOzeti(katalog)}"),
-            Icerik("model", "Katalogu aldim, sorularinizi bekliyorum.")
+            Icerik("model", "Kataloğu aldım, sorularınızı bekliyorum.")
         };
         foreach (var m in gecmis.TakeLast(10))
             icerikler.Add(Icerik(m.KullaniciMi ? "user" : "model", m.Metin));
@@ -81,12 +87,18 @@ public class GeminiService : IAIService
         return sb.Length == 0 ? "(katalog bos)" : sb.ToString();
     }
 
+    // Siralama: son calisan model, ayardaki model, yedekler. Yakin zamanda yogun olanlar sona atilir.
     private static List<string> ModelSirasi()
     {
         var liste = new List<string>();
-        foreach (var m in new[] { AppConfig.GeminiModel }.Concat(AppConfig.GeminiYedekModeller).Concat(VarsayilanYedekler))
+        var adaylar = new[] { _sonCalisanModel ?? "", AppConfig.GeminiModel }
+            .Concat(AppConfig.GeminiYedekModeller).Concat(VarsayilanYedekler);
+        foreach (var m in adaylar)
             if (!string.IsNullOrWhiteSpace(m) && !liste.Contains(m)) liste.Add(m);
-        return liste;
+
+        lock (YogunModeller)
+            return liste.OrderBy(m => YogunModeller.TryGetValue(m, out var t) && DateTime.Now - t < BeklemeSuresi)
+                        .ToList();
     }
 
     private async Task<string> Gonder(List<object> icerikler, CancellationToken iptal)
@@ -111,13 +123,15 @@ public class GeminiService : IAIService
             try
             {
                 string yanit = await ModeleGonder(model, anahtar, govde, iptal);
-                SonKullanilanModel = model;
+                SonKullanilanModel = _sonCalisanModel = model;
+                lock (YogunModeller) YogunModeller.Remove(model);
                 return yanit;
             }
             catch (GeciciHataException ex)
             {
                 // Yogunluk / kota / zaman asimi: bir sonraki modeli dene.
                 hatalar.Add($"{model}: {ex.Message}");
+                lock (YogunModeller) YogunModeller[model] = DateTime.Now;
             }
         }
 
