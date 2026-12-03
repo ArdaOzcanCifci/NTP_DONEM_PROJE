@@ -5,6 +5,7 @@ using NTP_FINAL_PROJE.Models;
 
 namespace NTP_FINAL_PROJE.UI;
 
+// Ozet panel: istatistik kartlari, kategori ozeti ve yaklasan/aktif kurslar.
 public class DashboardPage : UserControl, IYenilenebilir
 {
     private readonly KursService _kursServis = new();
@@ -12,71 +13,128 @@ public class DashboardPage : UserControl, IYenilenebilir
     private readonly OgrenciService _ogrenciServis = new();
     private readonly KayitService _kayitServis = new();
 
-    private readonly Dictionary<string, LabelControl> _kartlar = new();
-    private readonly GridView _view;
+    // Generic Dictionary: kart anahtari -> (deger etiketi, alt bilgi etiketi)
+    private readonly Dictionary<string, (Label Deger, Label Alt)> _kartlar = new();
+    private readonly GridView _kategoriView;
+    private readonly GridView _kursView;
 
     public DashboardPage()
     {
-        var (grid, view) = Ui.GridOlustur();
-        _view = view;
-        Ui.Kolon(_view, "Kategori", "Kategori", 180);
-        Ui.Kolon(_view, "KursSayisi", "Kurs Sayisi", 120);
-        Ui.Kolon(_view, "AktifKayit", "Aktif Kayit Sayisi", 140);
-        Ui.Kolon(_view, "Gelir", "Toplam Ucret (TL)", 150, "para");
-
-        var ust = new FlowLayoutPanel
+        // --- Istatistik kartlari (6 esit kolon) ---
+        var kartSatiri = new TableLayoutPanel
         {
-            Dock = DockStyle.Top,
-            Height = 116,
-            Padding = new Padding(0, 0, 0, 12),
-            WrapContents = false
+            Dock = DockStyle.Top, Height = 118, ColumnCount = 6, RowCount = 1,
+            Padding = Padding.Empty, Margin = Padding.Empty
         };
-        string[] vurgular = { "#4C6EF5", "#12B886", "#F59F00", "#7048E8", "#1098AD", "#FA5252" };
-        int i = 0;
-        foreach (string baslik in new[]
-                 { "Toplam Kurs", "Aktif Kurs", "Egitmen", "Ogrenci", "Aktif Kayit", "Toplam Gelir (TL)" })
+        for (int i = 0; i < 6; i++) kartSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
+
+        var tanimlar = new (string Anahtar, string Baslik, char Sembol, Color Renk)[]
         {
-            var kart = new Panel
-            {
-                Width = 186,
-                Height = 92,
-                Margin = new Padding(0, 0, 14, 0),
-                BackColor = Color.FromArgb(246, 247, 251)
-            };
-            kart.Controls.Add(new Panel
-            {
-                Dock = DockStyle.Left,
-                Width = 5,
-                BackColor = ColorTranslator.FromHtml(vurgular[i])
-            });
-            var baslikLbl = new Label
-            {
-                Text = baslik,
-                AutoSize = true,
-                Location = new Point(16, 10),
-                ForeColor = Color.FromArgb(95, 105, 125)
-            };
-            var degerLbl = new LabelControl
-            {
-                Text = "-",
-                Location = new Point(16, 36),
-                Appearance = { Font = new Font("Segoe UI Semibold", 17F, FontStyle.Bold) }
-            };
-            kart.Controls.Add(baslikLbl);
-            kart.Controls.Add(degerLbl);
-            ust.Controls.Add(kart);
-            _kartlar[baslik] = degerLbl;
-            i++;
+            ("kurs", "Aktif Kurs", Tema.Sembol.Kurs, Tema.Birincil),
+            ("egitmen", "Eğitmen", Tema.Sembol.Egitmen, Tema.Mor),
+            ("ogrenci", "Öğrenci", Tema.Sembol.Ogrenci, Tema.Basari),
+            ("kayit", "Aktif Kayıt", Tema.Sembol.Kayit, Tema.Uyari),
+            ("doluluk", "Ortalama Doluluk", Tema.Sembol.Onay, Tema.Bilgi),
+            ("gelir", "Toplam Satış", Tema.Sembol.Para, Tema.Tehlike)
+        };
+        for (int i = 0; i < tanimlar.Length; i++)
+        {
+            var t = tanimlar[i];
+            var kart = IstatistikKarti(t.Anahtar, t.Baslik, t.Sembol, t.Renk);
+            kart.Margin = new Padding(i == 0 ? 0 : 8, 0, i == tanimlar.Length - 1 ? 0 : 8, 0);
+            kartSatiri.Controls.Add(kart, i, 0);
         }
 
-        var yenileBtn = new SimpleButton { Text = "Yenile", Dock = DockStyle.Bottom, Height = 34 };
-        yenileBtn.Click += (_, _) => Ui.HataYakala(Yenile);
+        // --- Alt bolum: kategori ozeti + aktif kurslar ---
+        var (kategoriGrid, kategoriView) = Ui.GridOlustur();
+        _kategoriView = kategoriView;
+        _kategoriView.OptionsFind.AlwaysVisible = false;
+        Ui.Kolon(_kategoriView, "Kategori", "Kategori", 130);
+        Ui.Kolon(_kategoriView, "KursSayisi", "Kurs", 60, "orta");
+        Ui.Kolon(_kategoriView, "AktifKayit", "Aktif Kayıt", 85, "orta");
+        Ui.Kolon(_kategoriView, "Doluluk", "Doluluk", 120, "yuzde");
+        Ui.Kolon(_kategoriView, "Gelir", "Satış Tutarı", 110, "para");
 
-        Controls.Add(grid);
-        Controls.Add(ust);
-        Controls.Add(yenileBtn);
+        var (kursGrid, kursView) = Ui.GridOlustur();
+        _kursView = kursView;
+        _kursView.OptionsFind.AlwaysVisible = false;
+        Ui.Kolon(_kursView, "Ad", "Kurs", 190);
+        Ui.Kolon(_kursView, "Egitmen", "Eğitmen", 120);
+        Ui.Kolon(_kursView, "Baslangic", "Başlangıç", 90, "tarih");
+        Ui.Kolon(_kursView, "Kalan", "Boş Yer", 70, "orta");
+        Ui.Kolon(_kursView, "Durum", "Durum", 90, "rozet");
+
+        var alt = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
+        alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+        var solKart = BolumKarti("Kategori Özeti", "Kategorilere göre kurs, kayıt, doluluk ve satış", kategoriGrid);
+        solKart.Margin = new Padding(0, 0, 8, 0);
+        var sagKart = BolumKarti("Aktif Eğitimler", "Satıştaki kurslar, başlangıç tarihine göre", kursGrid);
+        sagKart.Margin = new Padding(8, 0, 0, 0);
+        alt.Controls.Add(solKart, 0, 0);
+        alt.Controls.Add(sagKart, 1, 0);
+
+        Controls.Add(alt);
+        Controls.Add(new Panel { Dock = DockStyle.Top, Height = 16 });
+        Controls.Add(kartSatiri);
 
         Ui.HataYakala(Yenile);
+    }
+
+    private Control IstatistikKarti(string anahtar, string baslik, char sembol, Color renk)
+    {
+        var kart = new KartPanel { Dock = DockStyle.Fill, Padding = new Padding(16, 14, 12, 12) };
+
+        var ikon = new PictureBox
+        {
+            Image = Tema.Ikon(sembol, renk, 22),
+            SizeMode = PictureBoxSizeMode.CenterImage,
+            BackColor = Tema.Karistir(renk, Color.White, 0.87),
+            Size = new Size(40, 40),
+            Dock = DockStyle.Right
+        };
+        using (var yol = Tema.YuvarlakDikdortgen(new Rectangle(0, 0, 40, 40), 11))
+            ikon.Region = new Region(yol);
+        var ikonKutu = new Panel { Dock = DockStyle.Right, Width = 40 };
+        ikonKutu.Controls.Add(ikon);
+        ikon.Dock = DockStyle.Top;
+
+        var deger = new Label
+        {
+            Text = "-", Font = new Font("Segoe UI Semibold", 19F), ForeColor = Tema.Metin, AutoSize = true
+        };
+        var alt = new Label { Font = new Font("Segoe UI", 8.25F), ForeColor = Tema.IkincilMetin, AutoSize = true };
+        var yazilar = Tema.Yigin(
+            new Label { Text = baslik, Font = new Font("Segoe UI Semibold", 9F), ForeColor = Tema.IkincilMetin, AutoSize = true },
+            deger, alt);
+        yazilar.Location = new Point(16, 12);
+
+        kart.Controls.Add(yazilar);
+        kart.Controls.Add(ikonKutu);
+        _kartlar[anahtar] = (deger, alt);
+        return kart;
+    }
+
+    private static Control BolumKarti(string baslik, string aciklama, Control icerik)
+    {
+        var kart = new KartPanel { Dock = DockStyle.Fill, Padding = new Padding(1, 1, 1, 10) };
+        var ust = new Panel { Dock = DockStyle.Top, Height = 62 };
+        var yazilar = Tema.Yigin(
+            new Label { Text = baslik, Font = Tema.KartBaslik, ForeColor = Tema.Metin, AutoSize = true },
+            new Label { Text = aciklama, Font = new Font("Segoe UI", 8.75F), ForeColor = Tema.IkincilMetin, AutoSize = true });
+        yazilar.Location = new Point(18, 10);
+        ust.Controls.Add(yazilar);
+
+        kart.Controls.Add(icerik);
+        kart.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Tema.Kenar });
+        kart.Controls.Add(ust);
+        return kart;
+    }
+
+    private void KartYaz(string anahtar, string deger, string alt)
+    {
+        _kartlar[anahtar].Deger.Text = deger;
+        _kartlar[anahtar].Alt.Text = alt;
     }
 
     public void Yenile()
@@ -86,34 +144,52 @@ public class DashboardPage : UserControl, IYenilenebilir
         var ogrenciler = _ogrenciServis.Listele();
         var kayitlar = _kayitServis.Listele();
 
-        var aktifKayitlar = kayitlar.Where(k => k.Durum != KayitDurumu.Iptal).ToList();
-        decimal gelir = aktifKayitlar.Sum(k => k.Kurs?.Ucret ?? 0);
+        var aktifKurslar = kurslar.Where(k => k.Aktif).ToList();
+        var gecerliKayitlar = kayitlar.Where(k => k.Durum != KayitDurumu.Iptal).ToList();
+        decimal gelir = gecerliKayitlar.Sum(k => k.Kurs?.Ucret ?? 0);
+        int toplamKontenjan = aktifKurslar.Sum(k => k.Kontenjan);
+        int doluluk = toplamKontenjan == 0 ? 0 : aktifKurslar.Sum(k => k.AktifKayitSayisi) * 100 / toplamKontenjan;
 
-        _kartlar["Toplam Kurs"].Text = kurslar.Count.ToString();
-        _kartlar["Aktif Kurs"].Text = kurslar.Count(k => k.Aktif).ToString();
-        _kartlar["Egitmen"].Text = egitmenler.Count.ToString();
-        _kartlar["Ogrenci"].Text = ogrenciler.Count.ToString();
-        _kartlar["Aktif Kayit"].Text = aktifKayitlar.Count.ToString();
-        _kartlar["Toplam Gelir (TL)"].Text = gelir.ToString("n0");
+        KartYaz("kurs", aktifKurslar.Count.ToString(), $"Toplam {kurslar.Count} kurs");
+        KartYaz("egitmen", egitmenler.Count.ToString(), "Kayıtlı eğitmen");
+        KartYaz("ogrenci", ogrenciler.Count.ToString(), $"{gecerliKayitlar.Select(k => k.OgrenciId).Distinct().Count()} öğrenci kurs aldı");
+        KartYaz("kayit", kayitlar.Count(k => k.Durum == KayitDurumu.Aktif).ToString(),
+            $"{kayitlar.Count(k => k.Durum == KayitDurumu.Tamamlandi)} tamamlandı, {kayitlar.Count(k => k.Durum == KayitDurumu.Iptal)} iptal");
+        KartYaz("doluluk", $"%{doluluk}", $"{toplamKontenjan} toplam kontenjan");
+        KartYaz("gelir", $"{gelir:#,##0} ₺", "İptaller hariç");
 
         // Generic Dictionary ile kategori bazli ozet.
         Dictionary<KursKategorisi, List<Kurs>> kategoriler = kurslar
             .GroupBy(k => k.Kategori)
             .ToDictionary(g => g.Key, g => g.ToList());
 
-        _view.GridControl.DataSource = Enum.GetValues<KursKategorisi>()
+        _kategoriView.GridControl.DataSource = Enum.GetValues<KursKategorisi>()
             .Select(k =>
             {
                 var liste = kategoriler.GetValueOrDefault(k) ?? new List<Kurs>();
+                int kontenjan = liste.Sum(x => x.Kontenjan);
+                int aktifKayit = liste.Sum(x => x.AktifKayitSayisi);
                 return new
                 {
-                    Kategori = k.ToString(),
+                    Kategori = Ui.Ad(k),
                     KursSayisi = liste.Count,
-                    AktifKayit = liste.Sum(x => x.AktifKayitSayisi),
-                    Gelir = aktifKayitlar
+                    AktifKayit = aktifKayit,
+                    Doluluk = kontenjan == 0 ? 0 : Math.Min(100, aktifKayit * 100 / kontenjan),
+                    Gelir = gecerliKayitlar
                         .Where(x => x.Kurs != null && x.Kurs.Kategori == k)
                         .Sum(x => x.Kurs!.Ucret)
                 };
+            }).ToList();
+
+        _kursView.GridControl.DataSource = aktifKurslar
+            .OrderBy(k => k.BaslangicTarihi)
+            .Select(k => new
+            {
+                k.Ad,
+                Egitmen = k.Egitmen?.TamAd ?? "",
+                Baslangic = k.BaslangicTarihi,
+                Kalan = Math.Max(0, k.KalanKontenjan),
+                Durum = k.KalanKontenjan <= 0 ? "Dolu" : "Aktif"
             }).ToList();
     }
 }
