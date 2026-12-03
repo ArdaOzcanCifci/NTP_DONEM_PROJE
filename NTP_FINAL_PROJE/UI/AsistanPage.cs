@@ -5,6 +5,7 @@ using NTP_FINAL_PROJE.Models;
 
 namespace NTP_FINAL_PROJE.UI;
 
+// Gemini destekli sohbet asistani ve ogrenciye ozel kurs danismani.
 public class AsistanPage : UserControl, IYenilenebilir
 {
     private readonly IAIService _ai = new GeminiService();
@@ -15,73 +16,197 @@ public class AsistanPage : UserControl, IYenilenebilir
     private List<Kurs> _kurslar = new();
     private List<Ogrenci> _ogrenciler = new();
     private List<Kayit> _kayitlar = new();
+    private readonly List<SohbetMesaji> _gecmis = new();
+    private CancellationTokenSource? _iptal;
 
-    private readonly LookUpEdit _ogrenci = new() { Width = 300 };
-    private readonly SimpleButton _oneriBtn = new()
-        { Text = "Kurs Onerisi Al", Dock = DockStyle.Right, Width = 180 };
-    private readonly MemoEdit _sonuc = new() { Dock = DockStyle.Fill };
+    private readonly SohbetAlani _sohbet = new() { Dock = DockStyle.Fill };
     private readonly MemoEdit _soru = new() { Dock = DockStyle.Fill };
-    private readonly SimpleButton _gonderBtn = new()
-        { Text = "Gonder  (Enter)", Dock = DockStyle.Top, Height = 42 };
-    private readonly SimpleButton _temizleBtn = new()
-        { Text = "Temizle", Dock = DockStyle.Top, Height = 38 };
+    private readonly SimpleButton _gonderBtn = new() { Dock = DockStyle.Right, Width = 118, Text = "Gönder" };
+    private readonly Label _durum = new();
+    private readonly LookUpEdit _ogrenci = new() { Dock = DockStyle.Top };
+    private readonly Label _ogrenciBilgi = new();
+    private readonly SimpleButton _oneriBtn = new() { Dock = DockStyle.Top, Height = 40, Text = "Kurs Önerisi Al" };
+    private readonly List<SimpleButton> _hizliButonlar = new();
+    private readonly System.Windows.Forms.Timer _yaziyorZamanlayici = new() { Interval = 380 };
+
+    private static readonly string[] HizliSorular =
+    {
+        "Hangi kurslarda hâlâ boş kontenjan var?",
+        "Bu ay başlayan kurslar hangileri?",
+        "En uygun fiyatlı yazılım kursu hangisi?",
+        "Eğitmenlere göre kursları özetle"
+    };
 
     public AsistanPage()
     {
-        // --- Ust serit: ogrenci secimi + oneri butonu (Dock ile tasma olmaz) ---
-        var ust = new Panel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(0, 8, 0, 8) };
-        var sol = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(0, 2, 0, 0) };
-        sol.Controls.Add(new Label { Text = "Ogrenci:", AutoSize = true, Margin = new Padding(0, 8, 6, 0) });
-        sol.Controls.Add(_ogrenci);
-        var oneriKutu = new Panel { Dock = DockStyle.Right, Width = 190, Padding = new Padding(8, 0, 0, 0) };
-        oneriKutu.Controls.Add(_oneriBtn);
-        ust.Controls.Add(sol);
-        ust.Controls.Add(oneriKutu);
+        var yan = DanismanPaneli();
+        var bosluk = new Panel { Dock = DockStyle.Right, Width = 16, BackColor = Tema.Arkaplan };
 
-        // --- Sonuc alani ---
-        _sonuc.Properties.ReadOnly = true;
-        _sonuc.Properties.ScrollBars = ScrollBars.Vertical;
-        _sonuc.Text = "Bir ogrenci secip 'Kurs Onerisi Al' butonuna basin veya asagidan soru sorun.";
+        var sohbetKart = new KartPanel { Dock = DockStyle.Fill, Padding = new Padding(1) };
+        sohbetKart.Controls.Add(_sohbet);
+        sohbetKart.Controls.Add(SohbetBasligi());
+        sohbetKart.Controls.Add(GirisAlani());
 
-        // --- Alt serit: soru + Gonder (Enter ile de gonderilir) ---
-        var alt = new Panel { Dock = DockStyle.Bottom, Height = 150, Padding = new Padding(0, 8, 0, 0) };
-        var baslik = new Label
+        Controls.Add(sohbetKart);
+        Controls.Add(bosluk);
+        Controls.Add(yan);
+
+        _yaziyorZamanlayici.Tick += (_, _) => YaziyorAnimasyonu();
+        Karsilama();
+        Ui.HataYakala(Yenile);
+    }
+
+    // ---------------- Arayuz parcalari ----------------
+
+    private Control SohbetBasligi()
+    {
+        var serit = new Panel { Dock = DockStyle.Top, Height = 68, BackColor = Color.White, Padding = new Padding(18, 0, 18, 0) };
+        var avatar = new PictureBox
         {
-            Text = "Asistana sor   (Enter: gonder, Shift+Enter: yeni satir)",
-            Dock = DockStyle.Top,
-            Height = 26,
-            TextAlign = ContentAlignment.MiddleLeft,
-            ForeColor = Color.FromArgb(95, 105, 125)
+            Image = Tema.Ikon(Tema.Sembol.Robot, Color.White, 24),
+            SizeMode = PictureBoxSizeMode.CenterImage,
+            BackColor = Tema.Birincil,
+            Size = new Size(42, 42),
+            Location = new Point(18, 13)
         };
-        var sag = new Panel { Dock = DockStyle.Right, Width = 190, Padding = new Padding(8, 0, 0, 0) };
-        var bosluk = new Panel { Dock = DockStyle.Top, Height = 8 };
-        sag.Controls.Add(_temizleBtn);
-        sag.Controls.Add(bosluk);
-        sag.Controls.Add(_gonderBtn);
-        alt.Controls.Add(_soru);
-        alt.Controls.Add(sag);
-        alt.Controls.Add(baslik);
+        using (var yol = new System.Drawing.Drawing2D.GraphicsPath())
+        {
+            yol.AddEllipse(0, 0, 42, 42);
+            avatar.Region = new Region(yol);
+        }
 
-        Controls.Add(_sonuc);
-        Controls.Add(ust);
-        Controls.Add(alt);
+        _durum.Text = "● Hazır";
+        _durum.ForeColor = Tema.Basari;
+        _durum.Font = new Font("Segoe UI", 8.75F);
+        _durum.AutoSize = true;
 
-        _soru.KeyDown += (s, e) =>
+        var yazilar = Tema.Yigin(
+            new Label { Text = "Kurs Asistanı", Font = Tema.KartBaslik, ForeColor = Tema.Metin, AutoSize = true },
+            _durum);
+        yazilar.Location = new Point(70, 12);
+
+        var temizle = Tema.IkincilBoya(new SimpleButton { Text = "Yeni Sohbet", Width = 130, Dock = DockStyle.Right }, Tema.Sembol.Temizle);
+        temizle.Click += (_, _) => SohbetiSifirla();
+        var sagKutu = new Panel { Dock = DockStyle.Right, Width = 130, Padding = new Padding(0, 16, 0, 16), BackColor = Color.White };
+        sagKutu.Controls.Add(temizle);
+
+        serit.Controls.Add(avatar);
+        serit.Controls.Add(yazilar);
+        serit.Controls.Add(sagKutu);
+        serit.Controls.Add(new Panel { Dock = DockStyle.Bottom, Height = 1, BackColor = Tema.Kenar });
+        return serit;
+    }
+
+    private Control GirisAlani()
+    {
+        var alan = new Panel { Dock = DockStyle.Bottom, Height = 104, BackColor = Color.White, Padding = new Padding(16, 12, 16, 8) };
+
+        _soru.Properties.NullValuePrompt = "Kurslar, kontenjanlar veya eğitmenler hakkında bir şey sorun...";
+        _soru.Properties.ScrollBars = ScrollBars.None;
+        _soru.Properties.WordWrap = true;
+        _soru.Font = new Font("Segoe UI", 10.5F);
+        _soru.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Enter && !e.Shift)
             {
                 e.Handled = true;
                 e.SuppressKeyPress = true;
-                _ = Sor();
+                _ = Sor(_soru.Text);
             }
         };
 
-        _oneriBtn.Click += async (_, _) => await OneriAl();
-        _gonderBtn.Click += async (_, _) => await Sor();
-        _temizleBtn.Click += (_, _) => { _soru.Text = ""; _soru.Focus(); };
+        Tema.Boya(_gonderBtn, Tema.Birincil, Tema.Sembol.Gonder);
+        _gonderBtn.Click += async (_, _) =>
+        {
+            if (_iptal != null) _iptal.Cancel();
+            else await Sor(_soru.Text);
+        };
 
-        Ui.HataYakala(Yenile);
+        var ipucu = new Label
+        {
+            Text = "Enter: gönder   •   Shift+Enter: yeni satır   •   Yanıtlar Google Gemini ile üretilir, kontrol ederek kullanın.",
+            Dock = DockStyle.Bottom, Height = 22, ForeColor = Tema.IkincilMetin,
+            Font = new Font("Segoe UI", 8F), TextAlign = ContentAlignment.BottomLeft
+        };
+
+        var satir = new Panel { Dock = DockStyle.Fill, BackColor = Color.White };
+        satir.Controls.Add(_soru);
+        satir.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 10, BackColor = Color.White });
+        satir.Controls.Add(_gonderBtn);
+
+        alan.Controls.Add(satir);
+        alan.Controls.Add(ipucu);
+        alan.Controls.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Tema.Kenar });
+        return alan;
     }
+
+    private Control DanismanPaneli()
+    {
+        var kart = new KartPanel { Dock = DockStyle.Right, Width = 312, Padding = new Padding(18, 16, 18, 16) };
+
+        // Dock=Top kontroller ters sirayla eklenir; bu yuzden once listede toplayip sonra ters ekliyoruz.
+        var ogeler = new List<Control>();
+
+        ogeler.Add(KucukBaslik("Kurs Danışmanı", Tema.Sembol.Ampul, Tema.Uyari));
+        ogeler.Add(new Label
+        {
+            Text = "Öğrenci seçin; geçmiş kayıtlarına göre katalogdan en uygun 3 kursu önersin.",
+            Dock = DockStyle.Top, Height = 44, ForeColor = Tema.IkincilMetin, Font = new Font("Segoe UI", 8.75F)
+        });
+        ogeler.Add(Bosluk(6));
+        _ogrenci.Properties.NullText = "Öğrenci seçin...";
+        _ogrenci.EditValueChanged += (_, _) => OgrenciBilgisiGoster();
+        ogeler.Add(_ogrenci);
+        _ogrenciBilgi.Dock = DockStyle.Top;
+        _ogrenciBilgi.Height = 42;
+        _ogrenciBilgi.ForeColor = Tema.IkincilMetin;
+        _ogrenciBilgi.Font = new Font("Segoe UI", 8.75F);
+        _ogrenciBilgi.Padding = new Padding(2, 6, 0, 0);
+        ogeler.Add(_ogrenciBilgi);
+        Tema.Boya(_oneriBtn, Tema.Uyari, Tema.Sembol.Ampul);
+        _oneriBtn.Click += async (_, _) => await OneriAl();
+        ogeler.Add(_oneriBtn);
+
+        ogeler.Add(Bosluk(22));
+        ogeler.Add(new Panel { Dock = DockStyle.Top, Height = 1, BackColor = Tema.Kenar });
+        ogeler.Add(Bosluk(16));
+        ogeler.Add(KucukBaslik("Hızlı Sorular", Tema.Sembol.Sohbet, Tema.Birincil));
+        ogeler.Add(Bosluk(6));
+        foreach (string soru in HizliSorular)
+        {
+            var btn = Tema.IkincilBoya(new SimpleButton { Text = soru, Dock = DockStyle.Top, Height = 38 });
+            btn.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Near;
+            btn.Appearance.Options.UseTextOptions = true;
+            btn.Appearance.Font = new Font("Segoe UI", 9F);
+            btn.Click += async (_, _) => await Sor(soru);
+            _hizliButonlar.Add(btn);
+            ogeler.Add(btn);
+            ogeler.Add(Bosluk(8));
+        }
+
+        for (int i = ogeler.Count - 1; i >= 0; i--) kart.Controls.Add(ogeler[i]);
+        return kart;
+    }
+
+    private static Control KucukBaslik(string metin, char sembol, Color renk)
+    {
+        var p = new Panel { Dock = DockStyle.Top, Height = 30 };
+        p.Controls.Add(new Label
+        {
+            Text = metin, Dock = DockStyle.Fill, Font = Tema.KartBaslik, ForeColor = Tema.Metin,
+            TextAlign = ContentAlignment.MiddleLeft
+        });
+        p.Controls.Add(new PictureBox
+        {
+            Image = Tema.Ikon(sembol, renk, 20), Dock = DockStyle.Left, Width = 28,
+            SizeMode = PictureBoxSizeMode.CenterImage
+        });
+        return p;
+    }
+
+    private static Control Bosluk(int yukseklik) => new Panel { Dock = DockStyle.Top, Height = yukseklik };
+
+    // ---------------- Veri ----------------
 
     public void Yenile()
     {
@@ -89,53 +214,129 @@ public class AsistanPage : UserControl, IYenilenebilir
         _ogrenciler = _ogrenciServis.Listele();
         _kayitlar = _kayitServis.Listele();
 
-        Ui.LookupBagla(_ogrenci, _ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Ogrenci");
+        object? secili = _ogrenci.EditValue;
+        Ui.LookupBagla(_ogrenci, _ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Öğrenci");
+        _ogrenci.Properties.NullText = "Öğrenci seçin...";
+        _ogrenci.EditValue = secili;
+        OgrenciBilgisiGoster();
     }
 
-    private void Butonlar(bool acik)
+    private void OgrenciBilgisiGoster()
     {
-        _oneriBtn.Enabled = acik;
-        _gonderBtn.Enabled = acik;
-        _temizleBtn.Enabled = acik;
+        if (_ogrenci.EditValue == null) { _ogrenciBilgi.Text = ""; return; }
+        int id = Convert.ToInt32(_ogrenci.EditValue);
+        var o = _ogrenciler.FirstOrDefault(x => x.Id == id);
+        if (o == null) { _ogrenciBilgi.Text = ""; return; }
+        int kayit = _kayitlar.Count(k => k.OgrenciId == id && k.Durum != KayitDurumu.Iptal);
+        _ogrenciBilgi.Text = $"{o.Yas} yaş  •  {o.Sehir}  •  {kayit} aktif/tamamlanan kayıt";
+    }
+
+    // ---------------- Sohbet akisi ----------------
+
+    private void Karsilama()
+    {
+        _sohbet.Ekle(BalonTuru.Asistan,
+            "Merhaba! Ben **Kurs Asistanı**. Kurs kataloğunuzu biliyorum ve size yardımcı olabilirim.\n" +
+            "- Kontenjan, ücret ve tarih sorularını yanıtlayabilirim\n" +
+            "- Sağdaki panelden bir öğrenci seçerek **kişiye özel kurs önerisi** alabilirsiniz\n" +
+            "Aşağıya sorunuzu yazın veya hızlı sorulardan birine tıklayın.");
+    }
+
+    private void SohbetiSifirla()
+    {
+        _iptal?.Cancel();
+        _gecmis.Clear();
+        _sohbet.Temizle();
+        Karsilama();
+        _soru.Focus();
+    }
+
+    private async Task Sor(string soru)
+    {
+        soru = soru.Trim();
+        if (soru.Length == 0 || _iptal != null) return;
+        _soru.Text = "";
+        _sohbet.Ekle(BalonTuru.Kullanici, soru);
+
+        // Gecmis, yeni soru eklenmeden once gonderilir (soru ayrica eklenir).
+        var gecmisKopya = _gecmis.ToList();
+        await Calistir(iptal => _ai.AsistanYanitla(soru, _kurslar, gecmisKopya, iptal), soru);
     }
 
     private async Task OneriAl()
     {
-        await Ui.HataYakalaAsync(async () =>
+        if (_iptal != null) return;
+        if (_ogrenci.EditValue == null)
         {
-            if (_ogrenci.EditValue == null)
-                throw new IslemKuraliException("Oneri icin bir ogrenci secin.");
-            int id = Convert.ToInt32(_ogrenci.EditValue);
-            var ogrenci = _ogrenciler.First(o => o.Id == id);
-            var gecmis = _kayitlar.Where(k => k.OgrenciId == id).ToList();
+            _sohbet.Ekle(BalonTuru.Hata, "Öneri almak için önce sağ panelden bir **öğrenci** seçin.");
+            return;
+        }
 
-            Butonlar(false);
-            _sonuc.Text = "Gemini'den oneri bekleniyor...";
-            try
-            {
-                _sonuc.Text = await _ai.KursOnerisiAl(ogrenci, gecmis, _kurslar);
-            }
-            finally
-            {
-                Butonlar(true);
-            }
-        });
+        int id = Convert.ToInt32(_ogrenci.EditValue);
+        var ogrenci = _ogrenciler.First(o => o.Id == id);
+        var gecmis = _kayitlar.Where(k => k.OgrenciId == id).ToList();
+        string istek = $"{ogrenci.TamAd} için kurs önerisi istiyorum.";
+        _sohbet.Ekle(BalonTuru.Kullanici, istek);
+
+        await Calistir(iptal => _ai.KursOnerisiAl(ogrenci, gecmis, _kurslar, iptal), istek);
     }
 
-    private async Task Sor()
+    // Ortak akis: "yaziyor" balonu, iptal destegi, hata balonu ve sohbet gecmisi.
+    private async Task Calistir(Func<CancellationToken, Task<string>> istek, string kullaniciMetni)
     {
-        await Ui.HataYakalaAsync(async () =>
+        _iptal = new CancellationTokenSource();
+        var yaziyor = _sohbet.Ekle(BalonTuru.Asistan, "Yazıyor");
+        Mesgul(true);
+        try
         {
-            Butonlar(false);
-            _sonuc.Text = "Gemini'den yanit bekleniyor...";
-            try
-            {
-                _sonuc.Text = await _ai.AsistanYanitla(_soru.Text.Trim(), _kurslar, Array.Empty<SohbetMesaji>());
-            }
-            finally
-            {
-                Butonlar(true);
-            }
-        });
+            string yanit = await istek(_iptal.Token);
+            _sohbet.Kaldir(yaziyor);
+            _sohbet.Ekle(BalonTuru.Asistan, yanit);
+            _gecmis.Add(new SohbetMesaji(true, kullaniciMetni));
+            _gecmis.Add(new SohbetMesaji(false, yanit));
+        }
+        catch (OperationCanceledException)
+        {
+            _sohbet.Kaldir(yaziyor);
+            _sohbet.Ekle(BalonTuru.Hata, "İstek durduruldu.");
+        }
+        catch (IslemKuraliException ex)
+        {
+            _sohbet.Kaldir(yaziyor);
+            _sohbet.Ekle(BalonTuru.Hata, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            _sohbet.Kaldir(yaziyor);
+            _sohbet.Ekle(BalonTuru.Hata, "Beklenmeyen hata: " + ex.Message);
+        }
+        finally
+        {
+            _iptal.Dispose();
+            _iptal = null;
+            Mesgul(false);
+            _soru.Focus();
+        }
+    }
+
+    private int _nokta;
+    private MesajSatiri? YaziyorBalonu => _sohbet.Controls.OfType<MesajSatiri>().LastOrDefault();
+
+    private void YaziyorAnimasyonu()
+    {
+        _nokta = (_nokta + 1) % 4;
+        if (YaziyorBalonu is { } b && b.Metin.StartsWith("Yazıyor"))
+            b.Metin = "Yazıyor" + new string('.', _nokta);
+    }
+
+    private void Mesgul(bool mesgul)
+    {
+        if (mesgul) _yaziyorZamanlayici.Start(); else _yaziyorZamanlayici.Stop();
+        _durum.Text = mesgul ? "● Yanıt hazırlanıyor..." : "● Hazır" + (_ai.SonKullanilanModel is { } m ? $"  •  {m}" : "");
+        _durum.ForeColor = mesgul ? Tema.Uyari : Tema.Basari;
+        _gonderBtn.Text = mesgul ? "Durdur" : "Gönder";
+        Tema.Boya(_gonderBtn, mesgul ? Tema.Tehlike : Tema.Birincil, mesgul ? '' : Tema.Sembol.Gonder);
+        _oneriBtn.Enabled = !mesgul;
+        foreach (var b in _hizliButonlar) b.Enabled = !mesgul;
     }
 }
