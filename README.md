@@ -9,9 +9,9 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 | Katman | Teknoloji |
 |---|---|
 | Dil / Platform | C#, .NET 10, Windows Forms |
-| Arayüz | DevExpress 26.1 (GridControl, XtraEditors, XtraTab) |
+| Arayüz | DevExpress 26.1 (GridControl, XtraEditors, AccordionControl, NavigationFrame, WXI skin) |
 | Veritabanı | PostgreSQL + Entity Framework Core (Npgsql) |
-| Yapay Zeka | Google Gemini API (`HttpClient` ile `gemini-2.5-flash`) |
+| Yapay Zeka | Google Gemini API (`HttpClient` ile, varsayılan `gemini-3.5-flash-lite` + yedek modeller) |
 | Geliştirme Ortamı | Visual Studio 2026 |
 
 ## Özellikler
@@ -19,9 +19,12 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 - **Kurslar / Eğitmenler / Öğrenciler / Kayıtlar** için ekle–listele–güncelle–sil (CRUD)
 - Kontenjan kontrolü, mükerrer kayıt engeli, ilişkili kayıt varken silme koruması
 - Girdi doğrulama ve anlamlı Türkçe hata/uyarı mesajları
-- **Özet paneli**: toplamlar, kategori bazlı dağılım ve gelir özeti
-- **AI Asistan**: seçilen öğrencinin geçmişine göre Gemini'den kurs önerisi + katalog hakkında serbest soru-cevap
-- Grid üzerinde yerleşik arama (DevExpress Find Panel)
+- **Özet paneli**: istatistik kartları, kategori bazlı doluluk/satış özeti ve aktif eğitimler listesi
+- **Kurs takibi**: doluluk oranı ilerleme çubuğu, Aktif / Dolu / Pasif durum rozetleri
+- **AI Asistan**: sohbet balonlu arayüz; seçilen öğrencinin geçmişine göre Gemini'den kurs önerisi,
+  katalog hakkında serbest soru-cevap, sohbet geçmişini hatırlayan takip soruları ve hızlı soru butonları
+- Gemini yoğun (503) / kota (429) / zaman aşımı hatası verirse yedek modellere otomatik geçiş
+- Sol menülü (AccordionControl) modern arayüz, grid üzerinde yerleşik arama (DevExpress Find Panel)
 
 ## Kurulum / Çalıştırma
 
@@ -39,6 +42,7 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
    `appsettings.json` olarak kopyalayın ve doldurun:
    - `ConnectionStrings:PostgreSQL` → kendi PostgreSQL parolanız
    - `Gemini:ApiKey` → [aistudio.google.com](https://aistudio.google.com) adresinden alınan ücretsiz API anahtarı
+   - `Gemini:Model` / `Gemini:YedekModeller` (isteğe bağlı) → kullanılacak model ve sırayla denenecek yedekler
 
    > `appsettings.json` `.gitignore` ile repo dışında tutulur; parola ve anahtar paylaşılmaz.
 
@@ -55,7 +59,7 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 ## Mimari (Katmanlı Yapı)
 
 ```
-UI/          → DevExpress formları ve sayfaları (sunum)
+UI/          → DevExpress formları, sayfalar, Tema (renk/ikon) ve sohbet bileşenleri (sunum)
 Business/    → İş kuralları ve doğrulama (KursService, KayitService, ...)
 DataAccess/  → EF Core DbContext + generic Repository (veri erişimi)
 Models/      → Varlık sınıfları (Kisi, Egitmen, Ogrenci, Kurs, Kayit)
@@ -80,5 +84,5 @@ AI/          → IAIService + GeminiService (yapay zeka entegrasyonu)
 ## Yapay Zeka Kullanımı Notu
 
 Bu proje geliştirilirken yapay zeka kod yardımından yararlanılmıştır (ders föyü
-gereği beyan). Uygulamanın AI Asistan sekmesi, kurs kataloğunu ve öğrenci
+gereği beyan). Uygulamanın AI Asistan sayfası, kurs kataloğunu ve öğrenci
 geçmişini bağlam olarak Google Gemini API'sine göndererek öneri/yanıt üretir.
