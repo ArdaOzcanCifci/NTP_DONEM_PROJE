@@ -60,6 +60,8 @@ public class MainForm : XtraForm
         _cerceve.BackColor = Tema.Arkaplan;
         _cerceve.TransitionType = DevExpress.Utils.Animation.Transitions.Fade;
         _cerceve.AllowTransitionAnimation = DefaultBoolean.True;
+        // Varsayilan gecis ~1 sn (1000 kare x 1 ms); daha akici his icin ~250 ms'ye indirildi.
+        _cerceve.TransitionAnimationProperties.FrameCount = 250;
         sag.Controls.Add(_cerceve);
         sag.Controls.Add(BaslikSeridi());
 
