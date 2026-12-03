@@ -24,6 +24,8 @@ public class MainForm : XtraForm
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(1100, 680);
         WindowState = FormWindowState.Maximized;
+        // Exe'ye gomulu uygulama ikonu (Resources/kurspro.ico) baslik cubugunda ve gorev cubugunda kullanilir.
+        IconOptions.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
 
         // --- Sol menu ---
         var yan = new Panel { Dock = DockStyle.Left, Width = 236, BackColor = Color.White };
