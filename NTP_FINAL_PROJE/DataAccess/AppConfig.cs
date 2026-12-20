@@ -21,7 +21,7 @@ public static class AppConfig
 
     // Asistanin kullandigi servis: OpenRouter (tek, sabit model).
     public static string OpenRouterApiKey => Ayar("OpenRouter", "ApiKey", "");
-    public static string OpenRouterModel => Ayar("OpenRouter", "Model", "google/gemma-4-31b-it:free");
+    public static string OpenRouterModel => Ayar("OpenRouter", "Model", "nvidia/nemotron-3.5-super-vl:free");
 
     // Bolum veya alan yoksa ya da bossa varsayilani dondurur.
     private static string Ayar(string bolum, string alan, string varsayilan) =>

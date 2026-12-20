@@ -15,7 +15,7 @@ public abstract class KursAsistaniTabani : IAIService
         "Sen 'Kurs Asistanı' adında, bir eğitim/kurs merkezinin yönetim panelinde çalışan yardımcı bir " +
         "yapay zekasın. Kullanıcın kurs merkezinin yöneticisidir. Türkçe karakterleri (ç, ğ, ı, ö, ş, ü) " +
         "doğru kullanarak kısa, net ve samimi yanıt ver. Yalnızca sana verilen katalog ve öğrenci " +
-        "bilgilerine dayan; katalogda olmayan bilgiyi uydurma, bilmiyorsan açıkça söyle. Listelerde '- ' " +
+        "bilgilerine dayan; katalogda olmayan bilgiyi uydurma, bilmiyorsan açıkça söyle. Aktif kurs sorulursa pasif kurslardan bahsetme. Listelerde '- ' " +
         "ile madde kullan, önemli kelimeleri **kalın** yaz. Başlık (#) ve tablo kullanma.";
 
     public string? SonKullanilanModel { get; protected set; }
@@ -33,7 +33,8 @@ public abstract class KursAsistaniTabani : IAIService
         string prompt =
             "Aşağıdaki öğrenciye katalogdan en uygun 3 kursu öner. Her öneri için kurs adını **kalın** yaz " +
             "ve 1-2 cümlelik gerekçe ekle. Öğrencinin geçmiş kurslarına ve ilgi alanına dikkat et; " +
-            "zaten kayıtlı olduğu, pasif veya kontenjanı dolu kursları önerme.\n\n" +
+            "zaten kayıtlı olduğu, pasif veya kontenjanı dolu kursları önerme. Yanıtı yöneticiye yaz, " +
+            "öğrenciden üçüncü kişi olarak bahset.\n\n" +
             $"ÖĞRENCİ: {ogrenci.TamAd}, {ogrenci.Yas} yaşında, {ogrenci.Sehir}\n" +
             $"GEÇMİŞ KAYITLAR:\n{gecmis}\n\n" +
             $"KATALOG:\n{KatalogOzeti(katalog)}";
@@ -45,12 +46,12 @@ public abstract class KursAsistaniTabani : IAIService
         CancellationToken iptal = default)
     {
         if (string.IsNullOrWhiteSpace(soru))
-            throw new IslemKuraliException("Asistana bir soru yazin.");
+            throw new IslemKuraliException("Asistana bir soru yazın.");
 
         // Katalog ilk mesaja eklenir, ardindan son mesajlar (baglam) ve yeni soru gonderilir.
         var mesajlar = new List<SohbetMesaji>
         {
-            new SohbetMesaji(true, $"Bugunun tarihi: {DateTime.Today:dd.MM.yyyy}\nGUNCEL KURS KATALOGU:\n{KatalogOzeti(katalog)}"),
+            new SohbetMesaji(true, $"Bugünün tarihi: {DateTime.Today:dd.MM.yyyy}\nGÜNCEL KURS KATALOĞU:\n{KatalogOzeti(katalog)}"),
             new SohbetMesaji(false, "Kataloğu aldım, sorularınızı bekliyorum.")
         };
         mesajlar.AddRange(gecmis.TakeLast(10));
@@ -62,15 +63,21 @@ public abstract class KursAsistaniTabani : IAIService
     private static string KatalogOzeti(List<Kurs> katalog)
     {
         var sb = new StringBuilder();
-        foreach (var k in katalog)
+        bool? oncekiAktif = null;
+        // Aktif ve pasif kurslar ayri basliklarda verilir; model ikisini karistirmasin.
+        foreach (var k in katalog.OrderByDescending(k => k.Aktif))
         {
+            if (k.Aktif != oncekiAktif)
+                sb.AppendLine(k.Aktif ? "AKTİF KURSLAR (satışta):" : "PASİF KURSLAR (satışta değil, önerilemez):");
+            oncekiAktif = k.Aktif;
             sb.AppendLine(
-                $"- {k.Ad} | Kategori: {k.Kategori} | Ucret: {k.Ucret:N0} TL | " +
-                $"Egitmen: {k.Egitmen?.TamAd} | Tarih: {k.BaslangicTarihi:dd.MM.yyyy}-{k.BitisTarihi:dd.MM.yyyy} | " +
-                $"Kalan kontenjan: {k.KalanKontenjan}/{k.Kontenjan} | Aktif: {(k.Aktif ? "Evet" : "Hayir")} | " +
-                $"Aciklama: {k.Aciklama}");
+                $"- {k.Ad} | Kategori: {k.Kategori} | Ücret: {k.Ucret:N0} TL | " +
+                $"Eğitmen: {k.Egitmen?.TamAd} | Başlangıç: {k.BaslangicTarihi:dd.MM.yyyy} | Bitiş: {k.BitisTarihi:dd.MM.yyyy} | " +
+                $"Kontenjan: {k.Kontenjan} kişi, {k.AktifKayitSayisi} kayıtlı, " +
+                (k.KalanKontenjan > 0 ? $"{k.KalanKontenjan} boş yer var" : "DOLU") + " | " +
+                $"Açıklama: {k.Aciklama}");
         }
-        return sb.Length == 0 ? "(katalog bos)" : sb.ToString();
+        return sb.Length == 0 ? "(katalog boş)" : sb.ToString();
     }
 
     protected static string? HataMesaji(string json)

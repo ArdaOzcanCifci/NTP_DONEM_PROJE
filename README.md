@@ -11,7 +11,7 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 | Dil / Platform | C#, .NET 10, Windows Forms |
 | Arayüz | DevExpress 26.1 (GridControl, XtraEditors, AccordionControl, NavigationFrame, WXI skin) |
 | Veritabanı | PostgreSQL + Entity Framework Core (Npgsql) |
-| Yapay Zeka | OpenRouter API (`HttpClient` ile, sabit model: `google/gemma-4-31b-it:free`) |
+| Yapay Zeka | OpenRouter API (`HttpClient` ile, sabit model: `nvidia/nemotron-3.5-super-vl:free`) |
 | Geliştirme Ortamı | Visual Studio 2026 |
 
 ## Özellikler
