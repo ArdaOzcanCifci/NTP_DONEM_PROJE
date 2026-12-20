@@ -26,9 +26,23 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 - Sabit ana model, hata verirse aynı istekte tek yedek modele geçiş; ikisi de yanıt veremezse yoğunluk, günlük kota veya 20 sn zaman aşımında anlaşılır Türkçe hata mesajı
 - Sol menülü (AccordionControl) modern arayüz, grid üzerinde yerleşik arama (DevExpress Find Panel)
 
-## Kurulum / Çalıştırma
+## Setup ile Kurulum
 
-1. **PostgreSQL**: `kurs_yonetim` veritabanını oluşturun ve şema scriptini çalıştırın:
+`KursProSetup.exe` .NET dahil her şeyi içerir; bilgisayarda yalnızca **PostgreSQL** kurulu olmalıdır.
+Sihirbaz PostgreSQL bağlantı bilgilerini ve isteğe bağlı OpenRouter anahtarını sorar. Veritabanı, tablolar ve
+örnek veriler ilk açılışta otomatik oluşturulur; tablolar zaten varsa verilere dokunulmaz.
+Adımların ekran görüntüleri `kurulum/ekran/` klasöründedir.
+
+Setup dosyasını yeniden üretmek için [Inno Setup 7](https://jrsoftware.org/isdl.php) kurup çalıştırın
+(çıktı: `kurulum/cikti/KursProSetup.exe`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File kurulum/derle.ps1
+```
+
+## Kaynak Koddan Çalıştırma
+
+1. **PostgreSQL**: `kurs_yonetim` veritabanı ilk açılışta otomatik oluşturulur. Elle kurmak isterseniz:
 
    ```sql
    CREATE DATABASE kurs_yonetim;

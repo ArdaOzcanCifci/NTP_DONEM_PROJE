@@ -6,3 +6,7 @@ obj/
 # Gizli bilgiler: baglanti dizesi ve API anahtari repoya yuklenmez
 appsettings.json
 *.user
+
+# Kurulum paketi ciktilari
+kurulum/yayin/
+kurulum/cikti/
