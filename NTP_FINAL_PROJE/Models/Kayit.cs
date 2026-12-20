@@ -16,7 +16,7 @@ public class Kayit
         set
         {
             if (value.HasValue && (value < 0 || value > 100))
-                throw new ArgumentOutOfRangeException(nameof(Not), "Not 0-100 araliginda olmalidir.");
+                throw new ArgumentOutOfRangeException(nameof(Not), "Not 0-100 aralığında olmalıdır.");
             _not = value;
         }
     }

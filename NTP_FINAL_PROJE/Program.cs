@@ -24,17 +24,17 @@ namespace NTP_FINAL_PROJE
                 if (!db.Database.CanConnect())
                 {
                     XtraMessageBox.Show(
-                        "PostgreSQL veritabanina baglanilamadi.\n\n" +
-                        "1. PostgreSQL servisinin calistigindan emin olun.\n" +
-                        "2. appsettings.json icindeki baglanti dizesini kontrol edin.\n" +
-                        "3. database/kurs_yonetim.sql dosyasini calistirarak veritabanini olusturun.",
-                        "Veritabani Hatasi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        "PostgreSQL veritabanına bağlanılamadı.\n\n" +
+                        "1. PostgreSQL servisinin çalıştığından emin olun.\n" +
+                        "2. appsettings.json içindeki bağlantı dizesini kontrol edin.\n" +
+                        "3. database/kurs_yonetim.sql dosyasını çalıştırarak veritabanını oluşturun.",
+                        "Veritabanı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
             }
             catch (Exception ex)
             {
-                XtraMessageBox.Show(ex.Message, "Baslatma Hatasi",
+                XtraMessageBox.Show(ex.Message, "Başlatma Hatası",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

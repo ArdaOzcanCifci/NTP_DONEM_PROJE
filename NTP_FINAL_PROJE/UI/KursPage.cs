@@ -39,6 +39,7 @@ public class KursPage : UserControl, IYenilenebilir
         Ui.Kolon(_view, "Durum", "Durum", 90, "rozet");
 
         var panel = new EditorPaneli("Kurs Bilgileri", "Listeden bir kurs seçerek düzenleyin veya \"Yeni Kayıt\" ile boş form açın.");
+        _ad.Properties.MaxLength = AlanSinirlari.KursAd;
         panel.Ekle("Kurs Adı", _ad);
         _aciklama.Properties.ScrollBars = ScrollBars.Vertical;
         panel.Ekle("Açıklama", _aciklama);
@@ -62,18 +63,19 @@ public class KursPage : UserControl, IYenilenebilir
 
         Ui.SayfaKur(this, Ui.GridAlani(grid, "Kurs Listesi", (_, _) => Temizle()), panel);
 
-        _view.FocusedRowChanged += (_, _) => Doldur();
+        Ui.SecimIzle(_view, Doldur);
         Ui.HataYakala(Yenile);
     }
 
     public void Yenile()
     {
+        int? secili = SeciliId();
         _kurslar = _servis.Listele();
         var egitmenler = _egitmenServis.Listele();
 
         Ui.LookupBagla(_egitmen, egitmenler, nameof(Egitmen.TamAd), nameof(Egitmen.Id), "Eğitmen");
 
-        _view.GridControl.DataSource = _kurslar.Select(k => new
+        var satirlar = _kurslar.Select(k => new
         {
             k.Id,
             k.Ad,
@@ -87,14 +89,10 @@ public class KursPage : UserControl, IYenilenebilir
             Durum = !k.Aktif ? "Pasif" : k.KalanKontenjan <= 0 ? "Dolu" : "Aktif"
         }).ToList();
 
-        if (_view.RowCount > 0) _view.FocusedRowHandle = 0; else Temizle();
+        if (Ui.ListeyiYukle(_view, satirlar, secili)) Doldur(); else Temizle();
     }
 
-    private int? SeciliId()
-    {
-        if (_view.FocusedRowHandle < 0) return null;
-        return Convert.ToInt32(_view.GetFocusedRowCellValue("Id"));
-    }
+    private int? SeciliId() => Ui.SeciliId(_view);
 
     private void Doldur()
     {
@@ -116,6 +114,7 @@ public class KursPage : UserControl, IYenilenebilir
 
     private void Temizle()
     {
+        Ui.YeniKayitModu(_view, true);
         _ad.Text = "";
         _aciklama.Text = "";
         _kategori.SelectedIndex = 0;

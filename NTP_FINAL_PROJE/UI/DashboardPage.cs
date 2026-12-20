@@ -20,13 +20,8 @@ public class DashboardPage : UserControl, IYenilenebilir
 
     public DashboardPage()
     {
-        // --- Istatistik kartlari (6 esit kolon) ---
-        var kartSatiri = new TableLayoutPanel
-        {
-            Dock = DockStyle.Top, Height = 118, ColumnCount = 6, RowCount = 1,
-            Padding = Padding.Empty, Margin = Padding.Empty
-        };
-        for (int i = 0; i < 6; i++) kartSatiri.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / 6));
+        // --- Istatistik kartlari (genis pencerede 6, dar pencerede 3 kolon) ---
+        var kartSatiri = new TableLayoutPanel { Dock = DockStyle.Top, Padding = Padding.Empty, Margin = Padding.Empty };
 
         var tanimlar = new (string Anahtar, string Baslik, char Sembol, Color Renk)[]
         {
@@ -40,10 +35,10 @@ public class DashboardPage : UserControl, IYenilenebilir
         for (int i = 0; i < tanimlar.Length; i++)
         {
             var t = tanimlar[i];
-            var kart = IstatistikKarti(t.Anahtar, t.Baslik, t.Sembol, t.Renk);
-            kart.Margin = new Padding(i == 0 ? 0 : 8, 0, i == tanimlar.Length - 1 ? 0 : 8, 0);
-            kartSatiri.Controls.Add(kart, i, 0);
+            kartSatiri.Controls.Add(IstatistikKarti(t.Anahtar, t.Baslik, t.Sembol, t.Renk));
         }
+        KartlariDiz(kartSatiri);
+        kartSatiri.SizeChanged += (_, _) => KartlariDiz(kartSatiri);
 
         // --- Alt bolum: kategori ozeti + aktif kurslar ---
         var (kategoriGrid, kategoriView) = Ui.GridOlustur();
@@ -67,7 +62,7 @@ public class DashboardPage : UserControl, IYenilenebilir
         var alt = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1 };
         alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
         alt.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-        var solKart = BolumKarti("Kategori Özeti", "Kategorilere göre kurs, kayıt, doluluk ve satış", kategoriGrid);
+        var solKart = BolumKarti("Kategori Özeti", "Doluluk yalnızca aktif kurslara göredir", kategoriGrid);
         solKart.Margin = new Padding(0, 0, 8, 0);
         var sagKart = BolumKarti("Aktif Eğitimler", "Satıştaki kurslar, başlangıç tarihine göre", kursGrid);
         sagKart.Margin = new Padding(8, 0, 0, 0);
@@ -79,6 +74,32 @@ public class DashboardPage : UserControl, IYenilenebilir
         Controls.Add(kartSatiri);
 
         Ui.HataYakala(Yenile);
+    }
+
+    // Kartlari genislige gore 6x1 veya 3x2 dizer; dar pencerede metin ve ikon ust uste binmez.
+    private static void KartlariDiz(TableLayoutPanel tablo)
+    {
+        int kolon = tablo.Width >= tablo.LogicalToDeviceUnits(1230) ? 6 : 3;
+        if (tablo.ColumnCount == kolon) return;
+
+        int satir = tablo.Controls.Count / kolon;
+        int bosluk = satir > 1 ? 12 : 0;
+        tablo.SuspendLayout();
+        tablo.ColumnStyles.Clear();
+        tablo.RowStyles.Clear();
+        tablo.ColumnCount = kolon;
+        tablo.RowCount = satir;
+        for (int i = 0; i < kolon; i++) tablo.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / kolon));
+        for (int i = 0; i < satir; i++) tablo.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / satir));
+        for (int i = 0; i < tablo.Controls.Count; i++)
+        {
+            int x = i % kolon, y = i / kolon;
+            var kart = tablo.Controls[i];
+            kart.Margin = new Padding(x == 0 ? 0 : 8, 0, x == kolon - 1 ? 0 : 8, y == satir - 1 ? 0 : bosluk);
+            tablo.SetCellPosition(kart, new TableLayoutPanelCellPosition(x, y));
+        }
+        tablo.Height = tablo.LogicalToDeviceUnits(satir > 1 ? 224 : 118);
+        tablo.ResumeLayout(true);
     }
 
     private Control IstatistikKarti(string anahtar, string baslik, char sembol, Color renk)
@@ -167,14 +188,15 @@ public class DashboardPage : UserControl, IYenilenebilir
             .Select(k =>
             {
                 var liste = kategoriler.GetValueOrDefault(k) ?? new List<Kurs>();
-                int kontenjan = liste.Sum(x => x.Kontenjan);
-                int aktifKayit = liste.Sum(x => x.AktifKayitSayisi);
+                var aktifler = liste.Where(x => x.Aktif).ToList();
+                int kontenjan = aktifler.Sum(x => x.Kontenjan);
+                int dolu = aktifler.Sum(x => x.AktifKayitSayisi);
                 return new
                 {
                     Kategori = Ui.Ad(k),
                     KursSayisi = liste.Count,
-                    AktifKayit = aktifKayit,
-                    Doluluk = kontenjan == 0 ? 0 : Math.Min(100, aktifKayit * 100 / kontenjan),
+                    AktifKayit = kayitlar.Count(x => x.Durum == KayitDurumu.Aktif && x.Kurs?.Kategori == k),
+                    Doluluk = kontenjan == 0 ? 0 : Math.Min(100, dolu * 100 / kontenjan),
                     Gelir = gecerliKayitlar
                         .Where(x => x.Kurs != null && x.Kurs.Kategori == k)
                         .Sum(x => x.Kurs!.Ucret)

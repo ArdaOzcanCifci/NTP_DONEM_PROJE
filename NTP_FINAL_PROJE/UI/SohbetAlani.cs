@@ -82,6 +82,7 @@ internal class MesajSatiri : Control
     private readonly BalonTuru _tur;
     private readonly LabelControl _etiket = new();
     private readonly Label _saat = new();
+    private readonly ContextMenuStrip _menu = new();
     private Rectangle _balon;
     private string _metin;
 
@@ -115,10 +116,15 @@ internal class MesajSatiri : Control
         Controls.Add(_etiket);
         Controls.Add(_saat);
 
-        var menu = new ContextMenuStrip();
-        menu.Items.Add("Metni kopyala", null, (_, _) => Clipboard.SetText(_metin));
-        ContextMenuStrip = menu;
-        _etiket.ContextMenuStrip = menu;
+        _menu.Items.Add("Metni kopyala", null, (_, _) => Clipboard.SetText(_metin));
+        ContextMenuStrip = _menu;
+        _etiket.ContextMenuStrip = _menu;
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _menu.Dispose();
+        base.Dispose(disposing);
     }
 
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -211,6 +217,9 @@ internal class MesajSatiri : Control
         return p;
     }
 
+    // *egik* metin (kalin icin kullanilan ** haric).
+    private const string EgikDeseni = @"(?<![\*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\*)";
+
     // Modelin markdown ciktisini DevExpress HTML etiketlerine cevirir.
     private static string HtmlYap(string metin)
     {
@@ -222,7 +231,7 @@ internal class MesajSatiri : Control
             if (madde.Success) s = madde.Groups[1].Value + "  •  " + madde.Groups[2].Value;
             s = Regex.Replace(s, @"^#{1,6}\s*(.*)$", "<b>$1</b>");
             s = Regex.Replace(s, @"\*\*(.+?)\*\*", "<b>$1</b>");
-            s = Regex.Replace(s, @"(?<![\*\w])\*(?!\s)(.+?)(?<!\s)\*(?!\*)", "<i>$1</i>");
+            s = Regex.Replace(s, EgikDeseni, "<i>$1</i>");
             s = s.Replace("`", "");
             satirlar[i] = s;
         }
@@ -230,7 +239,10 @@ internal class MesajSatiri : Control
     }
 
     // Olcum icin etiketsiz duz metin.
-    private static string DuzMetin(string metin) =>
-        Regex.Replace(metin.Replace("\r", ""), @"\*\*|^#{1,6}\s*|`", "", RegexOptions.Multiline)
-            .Replace("- ", "  •  ");
+    private static string DuzMetin(string metin)
+    {
+        metin = Regex.Replace(metin.Replace("\r", ""), @"^([ \t]*)[\*\-][ \t]+", "$1  •  ", RegexOptions.Multiline);
+        metin = Regex.Replace(metin, @"\*\*|^#{1,6}\s*|`", "", RegexOptions.Multiline);
+        return Regex.Replace(metin, EgikDeseni, "$1");
+    }
 }

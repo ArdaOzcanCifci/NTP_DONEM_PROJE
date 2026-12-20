@@ -18,7 +18,8 @@ public class Repository<T> : IRepository<T> where T : class
         IQueryable<T> sorgu = _set.AsNoTracking();
         foreach (string dahil in dahilEdilecekler)
             sorgu = sorgu.Include(dahil);
-        return sorgu.ToList();
+        // Siralama verilmezse PostgreSQL, guncellenen satiri listenin sonuna atabilir.
+        return sorgu.OrderBy(x => EF.Property<int>(x, "Id")).ToList();
     }
 
     public T? Bul(int id) => _set.Find(id);
@@ -29,9 +30,11 @@ public class Repository<T> : IRepository<T> where T : class
         _db.SaveChanges();
     }
 
-    public void Guncelle(T varlik)
+    // Bul ile okunmus kayda yeni degerleri yazar. Yalnizca bu tablonun alanlari kopyalanir;
+    // bagli nesnelere (navigation) dokunulmaz.
+    public void Guncelle(T mevcut, T yeni)
     {
-        _set.Update(varlik);
+        _db.Entry(mevcut).CurrentValues.SetValues(yeni);
         _db.SaveChanges();
     }
 

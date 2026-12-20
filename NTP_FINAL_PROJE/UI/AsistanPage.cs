@@ -217,7 +217,8 @@ public class AsistanPage : UserControl, IYenilenebilir
         object? secili = _ogrenci.EditValue;
         Ui.LookupBagla(_ogrenci, _ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Öğrenci");
         _ogrenci.Properties.NullText = "Öğrenci seçin...";
-        _ogrenci.EditValue = secili;
+        // Secili ogrenci baska bir ekrandan silinmis olabilir.
+        _ogrenci.EditValue = secili != null && _ogrenciler.Any(o => o.Id == Convert.ToInt32(secili)) ? secili : null;
         OgrenciBilgisiGoster();
     }
 
@@ -244,11 +245,30 @@ public class AsistanPage : UserControl, IYenilenebilir
 
     private void SohbetiSifirla()
     {
-        _iptal?.Cancel();
+        IstegiBirak();
+        Mesgul(false);
         _gecmis.Clear();
         _sohbet.Temizle();
         Karsilama();
         _soru.Focus();
+    }
+
+    // Suren istegi iptal eder ve sahipsiz birakir; Calistir sonucu artik ekrana yazmaz.
+    private void IstegiBirak()
+    {
+        var iptal = _iptal;
+        _iptal = null;
+        iptal?.Cancel();
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            IstegiBirak();
+            _yaziyorZamanlayici.Dispose();
+        }
+        base.Dispose(disposing);
     }
 
     private async Task Sor(string soru)
@@ -266,14 +286,14 @@ public class AsistanPage : UserControl, IYenilenebilir
     private async Task OneriAl()
     {
         if (_iptal != null) return;
-        if (_ogrenci.EditValue == null)
+        int? id = _ogrenci.EditValue == null ? null : Convert.ToInt32(_ogrenci.EditValue);
+        var ogrenci = _ogrenciler.FirstOrDefault(o => o.Id == id);
+        if (ogrenci == null)
         {
             _sohbet.Ekle(BalonTuru.Hata, "Öneri almak için önce sağ panelden bir **öğrenci** seçin.");
             return;
         }
 
-        int id = Convert.ToInt32(_ogrenci.EditValue);
-        var ogrenci = _ogrenciler.First(o => o.Id == id);
         var gecmis = _kayitlar.Where(k => k.OgrenciId == id).ToList();
         string istek = $"{ogrenci.TamAd} için kurs önerisi istiyorum.";
         _sohbet.Ekle(BalonTuru.Kullanici, istek);
@@ -284,39 +304,44 @@ public class AsistanPage : UserControl, IYenilenebilir
     // Ortak akis: "yaziyor" balonu, iptal destegi, hata balonu ve sohbet gecmisi.
     private async Task Calistir(Func<CancellationToken, Task<string>> istek, string kullaniciMetni)
     {
-        _iptal = new CancellationTokenSource();
+        using var iptal = new CancellationTokenSource();
+        _iptal = iptal;
         var yaziyor = _sohbet.Ekle(BalonTuru.Asistan, "Yazıyor");
         Mesgul(true);
+
+        var tur = BalonTuru.Hata;
+        string sonuc;
         try
         {
-            string yanit = await istek(_iptal.Token);
-            _sohbet.Kaldir(yaziyor);
-            _sohbet.Ekle(BalonTuru.Asistan, yanit);
-            _gecmis.Add(new SohbetMesaji(true, kullaniciMetni));
-            _gecmis.Add(new SohbetMesaji(false, yanit));
+            sonuc = await istek(iptal.Token);
+            tur = BalonTuru.Asistan;
         }
         catch (OperationCanceledException)
         {
-            _sohbet.Kaldir(yaziyor);
-            _sohbet.Ekle(BalonTuru.Hata, "İstek durduruldu.");
+            sonuc = "İstek durduruldu.";
         }
         catch (IslemKuraliException ex)
         {
-            _sohbet.Kaldir(yaziyor);
-            _sohbet.Ekle(BalonTuru.Hata, ex.Message);
+            sonuc = ex.Message;
         }
         catch (Exception ex)
         {
-            _sohbet.Kaldir(yaziyor);
-            _sohbet.Ekle(BalonTuru.Hata, "Beklenmeyen hata: " + ex.Message);
+            sonuc = "Beklenmeyen hata: " + ex.Message;
         }
-        finally
+
+        // Bu sirada "Yeni Sohbet"e basildiysa sonuc eski sohbete aittir, yok sayilir.
+        if (_iptal != iptal) return;
+
+        _iptal = null;
+        _sohbet.Kaldir(yaziyor);
+        _sohbet.Ekle(tur, sonuc);
+        if (tur == BalonTuru.Asistan)
         {
-            _iptal.Dispose();
-            _iptal = null;
-            Mesgul(false);
-            _soru.Focus();
+            _gecmis.Add(new SohbetMesaji(true, kullaniciMetni));
+            _gecmis.Add(new SohbetMesaji(false, sonuc));
         }
+        Mesgul(false);
+        _soru.Focus();
     }
 
     private int _nokta;

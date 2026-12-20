@@ -7,5 +7,5 @@ public class Egitmen : Kisi
 
     public ICollection<Kurs> Kurslar { get; set; } = new List<Kurs>();
 
-    public override string RolBilgisi() => $"Egitmen - {Brans}";
+    public override string RolBilgisi() => $"Eğitmen - {Brans}";
 }

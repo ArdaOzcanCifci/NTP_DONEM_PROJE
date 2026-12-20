@@ -6,6 +6,6 @@ public interface IRepository<T> where T : class
     List<T> Listele(params string[] dahilEdilecekler);
     T? Bul(int id);
     void Ekle(T varlik);
-    void Guncelle(T varlik);
+    void Guncelle(T mevcut, T yeni);
     void Sil(T varlik);
 }

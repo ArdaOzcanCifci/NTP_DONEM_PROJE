@@ -7,7 +7,15 @@ public class Ogrenci : Kisi
 
     public ICollection<Kayit> Kayitlar { get; set; } = new List<Kayit>();
 
-    public int Yas => Math.Max(0, (DateTime.Today - DogumTarihi).Days / 365);
+    public int Yas
+    {
+        get
+        {
+            int yas = DateTime.Today.Year - DogumTarihi.Year;
+            if (DogumTarihi.Date > DateTime.Today.AddYears(-yas)) yas--; // bu yilki dogum gunu henuz gelmedi
+            return Math.Max(0, yas);
+        }
+    }
 
-    public override string RolBilgisi() => $"Ogrenci - {Sehir}";
+    public override string RolBilgisi() => $"Öğrenci - {Sehir}";
 }

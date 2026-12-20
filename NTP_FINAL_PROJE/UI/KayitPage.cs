@@ -30,7 +30,7 @@ public class KayitPage : UserControl, IYenilenebilir
         Ui.Kolon(_view, "Durum", "Durum", 110, "rozet");
         Ui.Kolon(_view, "Not", "Not", 60, "orta");
 
-        var panel = new EditorPaneli("Kayıt Bilgileri", "Öğrenciyi bir kursa kaydedin; durum ve not bilgisini güncelleyin.");
+        var panel = new EditorPaneli("Kayıt Bilgileri", "Yeni kayıtta öğrenci ve kurs seçilir; mevcut kayıtta durum ve not güncellenir.");
         _durum.Properties.TextEditStyle = DevExpress.XtraEditors.Controls.TextEditStyles.DisableTextEditor;
         _durum.Properties.Items.AddRange(Ui.DurumAdlari);
         panel.Ekle("Öğrenci", _ogrenci);
@@ -42,16 +42,18 @@ public class KayitPage : UserControl, IYenilenebilir
         _not.Properties.MaxValue = 100;
         panel.Ekle("Not (0-100)", _not);
 
+        _notVar.CheckedChanged += (_, _) => _not.Enabled = _notVar.Checked;
         panel.CrudButonlari(Yenile, Ekle, Guncelle, Sil, "Kayıt Ekle");
 
         Ui.SayfaKur(this, Ui.GridAlani(grid, "Kayıt Listesi", (_, _) => Temizle()), panel);
 
-        _view.FocusedRowChanged += (_, _) => Doldur();
+        Ui.SecimIzle(_view, Doldur);
         Ui.HataYakala(Yenile);
     }
 
     public void Yenile()
     {
+        int? secili = SeciliId();
         _kayitlar = _servis.Listele();
         var ogrenciler = new OgrenciService().Listele();
         var kurslar = new KursService().Listele();
@@ -59,7 +61,7 @@ public class KayitPage : UserControl, IYenilenebilir
         Ui.LookupBagla(_ogrenci, ogrenciler, nameof(Ogrenci.TamAd), nameof(Ogrenci.Id), "Öğrenci");
         Ui.LookupBagla(_kurs, kurslar, nameof(Kurs.Ad), nameof(Kurs.Id), "Kurs");
 
-        _view.GridControl.DataSource = _kayitlar.Select(k => new
+        var satirlar = _kayitlar.Select(k => new
         {
             k.Id,
             Ogrenci = k.Ogrenci?.TamAd ?? "",
@@ -70,14 +72,10 @@ public class KayitPage : UserControl, IYenilenebilir
             k.Not
         }).ToList();
 
-        if (_view.RowCount > 0) _view.FocusedRowHandle = 0; else Temizle();
+        if (Ui.ListeyiYukle(_view, satirlar, secili)) Doldur(); else Temizle();
     }
 
-    private int? SeciliId()
-    {
-        if (_view.FocusedRowHandle < 0) return null;
-        return Convert.ToInt32(_view.GetFocusedRowCellValue("Id"));
-    }
+    private int? SeciliId() => Ui.SeciliId(_view);
 
     private void Doldur()
     {
@@ -86,6 +84,7 @@ public class KayitPage : UserControl, IYenilenebilir
         var kayit = _kayitlar.FirstOrDefault(k => k.Id == id);
         if (kayit == null) return;
 
+        FormModu(yeniKayit: false);
         _ogrenci.EditValue = kayit.OgrenciId;
         _kurs.EditValue = kayit.KursId;
         _durum.SelectedIndex = (int)kayit.Durum;
@@ -95,6 +94,8 @@ public class KayitPage : UserControl, IYenilenebilir
 
     private void Temizle()
     {
+        Ui.YeniKayitModu(_view, true);
+        FormModu(yeniKayit: true);
         _ogrenci.EditValue = null;
         _kurs.EditValue = null;
         _durum.SelectedIndex = 0;
@@ -102,8 +103,19 @@ public class KayitPage : UserControl, IYenilenebilir
         _not.Value = 0;
     }
 
+    // Eklemede yalnizca ogrenci/kurs, guncellemede yalnizca durum/not kaydedilir;
+    // kaydedilmeyecek alanlar kapatilir.
+    private void FormModu(bool yeniKayit)
+    {
+        _ogrenci.Enabled = _kurs.Enabled = yeniKayit;
+        _durum.Enabled = _notVar.Enabled = !yeniKayit;
+        _not.Enabled = !yeniKayit && _notVar.Checked;
+    }
+
     private void Ekle()
     {
+        if (SeciliId() != null)
+            throw new IslemKuraliException("Yeni kayıt eklemek için önce \"Yeni Kayıt\" düğmesine basın.");
         int ogrenciId = _ogrenci.EditValue == null ? 0 : Convert.ToInt32(_ogrenci.EditValue);
         int kursId = _kurs.EditValue == null ? 0 : Convert.ToInt32(_kurs.EditValue);
         _servis.Ekle(ogrenciId, kursId);
@@ -115,11 +127,8 @@ public class KayitPage : UserControl, IYenilenebilir
     {
         int? id = SeciliId();
         if (id == null) throw new IslemKuraliException("Güncellenecek kaydı listeden seçin.");
-        var kayit = _kayitlar.First(k => k.Id == id);
-
-        kayit.Durum = (KayitDurumu)Math.Max(0, _durum.SelectedIndex);
-        kayit.Not = _notVar.Checked ? (int)_not.Value : null;
-        _servis.Guncelle(kayit);
+        _servis.Guncelle(id.Value, (KayitDurumu)Math.Max(0, _durum.SelectedIndex),
+            _notVar.Checked ? (int)_not.Value : null);
         Yenile();
         Ui.Bilgi("Kayıt güncellendi.");
     }

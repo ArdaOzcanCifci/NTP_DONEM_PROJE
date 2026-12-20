@@ -7,6 +7,9 @@
 --
 -- DIKKAT: Bu script tablolari yeniden olusturur; mevcut veriler silinir.
 
+-- Dosya UTF-8'dir; Windows'ta psql varsayilan kodlamasi Turkce karakterleri bozmasin.
+SET client_encoding TO 'UTF8';
+
 DROP TABLE IF EXISTS kayitlar CASCADE;
 DROP TABLE IF EXISTS kurslar CASCADE;
 DROP TABLE IF EXISTS ogrenciler CASCADE;
@@ -62,24 +65,24 @@ CREATE TABLE kayitlar (
 -- ---------------- Ornek veriler ----------------
 
 INSERT INTO egitmenler (ad, soyad, email, telefon, brans, biyografi) VALUES
-('Ayse',   'Yilmaz', 'ayse.yilmaz@kursmerkezi.com',  '0532 111 22 33', 'Yazilim',        '10 yillik C# ve .NET egitmeni.'),
-('Mehmet', 'Kaya',   'mehmet.kaya@kursmerkezi.com',  '0533 222 33 44', 'Tasarim',        'UI/UX tasarim uzmani, eski ajanstaki sanat yonetmeni.'),
-('Zeynep', 'Demir',  'zeynep.demir@kursmerkezi.com', '0534 333 44 55', 'Yabanci Dil',    'CELTA sertifikali Ingilizce ogretmeni.');
+('Ayşe',   'Yılmaz', 'ayse.yilmaz@kursmerkezi.com',  '0532 111 22 33', 'Yazılım',        '10 yıllık C# ve .NET eğitmeni.'),
+('Mehmet', 'Kaya',   'mehmet.kaya@kursmerkezi.com',  '0533 222 33 44', 'Tasarım',        'UI/UX tasarım uzmanı, eski ajans sanat yönetmeni.'),
+('Zeynep', 'Demir',  'zeynep.demir@kursmerkezi.com', '0534 333 44 55', 'Yabancı Dil',    'CELTA sertifikalı İngilizce öğretmeni.');
 
 INSERT INTO ogrenciler (ad, soyad, email, telefon, dogum_tarihi, sehir) VALUES
-('Ali',    'Celik',  'ali.celik@mail.com',   '0541 111 11 11', '2004-03-15', 'Istanbul'),
-('Elif',   'Sahin',  'elif.sahin@mail.com',  '0542 222 22 22', '2003-07-22', 'Ankara'),
-('Burak',  'Ozturk', 'burak.ozturk@mail.com','0543 333 33 33', '2005-01-10', 'Izmir'),
+('Ali',    'Çelik',  'ali.celik@mail.com',   '0541 111 11 11', '2004-03-15', 'İstanbul'),
+('Elif',   'Şahin',  'elif.sahin@mail.com',  '0542 222 22 22', '2003-07-22', 'Ankara'),
+('Burak',  'Öztürk', 'burak.ozturk@mail.com','0543 333 33 33', '2005-01-10', 'İzmir'),
 ('Selin',  'Arslan', 'selin.arslan@mail.com','0544 444 44 44', '2002-11-05', 'Bursa'),
-('Can',    'Aydin',  'can.aydin@mail.com',   '0545 555 55 55', '2004-09-30', 'Istanbul');
+('Can',    'Aydın',  'can.aydin@mail.com',   '0545 555 55 55', '2004-09-30', 'İstanbul');
 
 INSERT INTO kurslar (ad, aciklama, kategori, ucret, kontenjan, baslangic_tarihi, bitis_tarihi, aktif, egitmen_id) VALUES
-('C# ile Nesne Tabanli Programlama', 'Siniflar, kalitim, arayuzler ve katmanli mimari temelleri.', 0, 4500, 20, '2026-12-07', '2027-01-15', true, 1),
-('SQL ve Veritabani Tasarimi',       'ER tasarimi, normalizasyon ve sorgu yazma uygulamalari.',    0, 3800, 25, '2026-12-14', '2027-01-25', true, 1),
-('UI/UX Tasarima Giris',             'Figma ile arayuz tasarimi ve kullanilabilirlik ilkeleri.',   1, 3200, 15, '2027-01-05', '2027-02-10', true, 2),
-('Ingilizce B1 Konusma Kulubu',      'Haftada iki gun konusma pratigi ve kelime calismasi.',       3, 2500, 12, '2026-12-01', '2027-02-01', true, 3),
-('Proje Yonetimi Temelleri',         'Agile, Scrum ve planlama araclariyla proje yonetimi.',       2, 2900, 18, '2027-01-12', '2027-02-16', true, 2),
-('Etkili Iletisim ve Sunum',         'Topluluk onunde konusma ve sunum hazirlama teknikleri.',     4, 1800, 10, '2026-11-20', '2026-12-20', false, 3);
+('C# ile Nesne Tabanlı Programlama', 'Sınıflar, kalıtım, arayüzler ve katmanlı mimari temelleri.', 0, 4500, 20, '2026-12-07', '2027-01-15', true, 1),
+('SQL ve Veritabanı Tasarımı',       'ER tasarımı, normalizasyon ve sorgu yazma uygulamaları.',    0, 3800, 25, '2026-12-14', '2027-01-25', true, 1),
+('UI/UX Tasarıma Giriş',             'Figma ile arayüz tasarımı ve kullanılabilirlik ilkeleri.',   1, 3200, 15, '2027-01-05', '2027-02-10', true, 2),
+('İngilizce B1 Konuşma Kulübü',      'Haftada iki gün konuşma pratiği ve kelime çalışması.',       3, 2500, 12, '2026-12-01', '2027-02-01', true, 3),
+('Proje Yönetimi Temelleri',         'Agile, Scrum ve planlama araçlarıyla proje yönetimi.',       2, 2900, 18, '2027-01-12', '2027-02-16', true, 2),
+('Etkili İletişim ve Sunum',         'Topluluk önünde konuşma ve sunum hazırlama teknikleri.',     4, 1800, 10, '2026-11-20', '2026-12-20', false, 3);
 
 INSERT INTO kayitlar (ogrenci_id, kurs_id, kayit_tarihi, durum, puan) VALUES
 (1, 1, '2026-11-20', 0, NULL),

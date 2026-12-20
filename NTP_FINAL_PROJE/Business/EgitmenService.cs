@@ -13,16 +13,20 @@ public class EgitmenService
 
     public void Ekle(Egitmen egitmen)
     {
-        KisiDogrulama.Dogrula(egitmen);
+        Dogrula(egitmen);
         using var db = DbContextFactory.Create();
         new Repository<Egitmen>(db).Ekle(egitmen);
     }
 
     public void Guncelle(Egitmen egitmen)
     {
-        KisiDogrulama.Dogrula(egitmen);
+        Dogrula(egitmen);
         using var db = DbContextFactory.Create();
-        new Repository<Egitmen>(db).Guncelle(egitmen);
+        var depo = new Repository<Egitmen>(db);
+        var mevcut = depo.Bul(egitmen.Id)
+            ?? throw new IslemKuraliException("Güncellenecek eğitmen bulunamadı.");
+        egitmen.KayitTarihi = mevcut.KayitTarihi; // ilk kayit tarihi korunur
+        depo.Guncelle(mevcut, egitmen);
     }
 
     public void Sil(int id)
@@ -30,9 +34,15 @@ public class EgitmenService
         using var db = DbContextFactory.Create();
         if (db.Kurslar.Any(k => k.EgitmenId == id))
             throw new IslemKuraliException(
-                "Bu egitmene ait kurslar var. Once kurslari baska egitmene tasiyin veya silin.");
+                "Bu eğitmene ait kurslar var. Önce kursları başka eğitmene taşıyın veya silin.");
         var egitmen = new Repository<Egitmen>(db).Bul(id)
-            ?? throw new IslemKuraliException("Silinecek egitmen bulunamadi.");
+            ?? throw new IslemKuraliException("Silinecek eğitmen bulunamadı.");
         new Repository<Egitmen>(db).Sil(egitmen);
+    }
+
+    private static void Dogrula(Egitmen egitmen)
+    {
+        KisiDogrulama.Dogrula(egitmen);
+        KisiDogrulama.Uzunluk("Branş", egitmen.Brans, AlanSinirlari.Brans);
     }
 }

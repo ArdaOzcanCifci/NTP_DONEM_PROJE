@@ -34,6 +34,11 @@ public class OgrenciPage : UserControl, IYenilenebilir
         Ui.Kolon(_view, "KayitSayisi", "Satın Aldığı Kurs", 110, "orta");
 
         var panel = new EditorPaneli("Öğrenci Bilgileri", "Kurs satın alan öğrencinin kişisel ve iletişim bilgileri.");
+        _ad.Properties.MaxLength = AlanSinirlari.KisiAd;
+        _soyad.Properties.MaxLength = AlanSinirlari.KisiAd;
+        _email.Properties.MaxLength = AlanSinirlari.Email;
+        _telefon.Properties.MaxLength = AlanSinirlari.Telefon;
+        _sehir.Properties.MaxLength = AlanSinirlari.Sehir;
         panel.Ekle("Ad", _ad);
         panel.Ekle("Soyad", _soyad);
         panel.Ekle("E-posta", _email);
@@ -45,14 +50,15 @@ public class OgrenciPage : UserControl, IYenilenebilir
 
         Ui.SayfaKur(this, Ui.GridAlani(grid, "Öğrenci Listesi", (_, _) => Temizle()), panel);
 
-        _view.FocusedRowChanged += (_, _) => Doldur();
+        Ui.SecimIzle(_view, Doldur);
         Ui.HataYakala(Yenile);
     }
 
     public void Yenile()
     {
+        int? secili = SeciliId();
         _ogrenciler = _servis.Listele();
-        _view.GridControl.DataSource = _ogrenciler.Select(o => new
+        var satirlar = _ogrenciler.Select(o => new
         {
             o.Id,
             o.Ad,
@@ -65,14 +71,10 @@ public class OgrenciPage : UserControl, IYenilenebilir
             KayitSayisi = o.Kayitlar.Count
         }).ToList();
 
-        if (_view.RowCount > 0) _view.FocusedRowHandle = 0; else Temizle();
+        if (Ui.ListeyiYukle(_view, satirlar, secili)) Doldur(); else Temizle();
     }
 
-    private int? SeciliId()
-    {
-        if (_view.FocusedRowHandle < 0) return null;
-        return Convert.ToInt32(_view.GetFocusedRowCellValue("Id"));
-    }
+    private int? SeciliId() => Ui.SeciliId(_view);
 
     private void Doldur()
     {
@@ -91,6 +93,7 @@ public class OgrenciPage : UserControl, IYenilenebilir
 
     private void Temizle()
     {
+        Ui.YeniKayitModu(_view, true);
         _ad.Text = _soyad.Text = _email.Text = _telefon.Text = _sehir.Text = "";
         _dogumTarihi.DateTime = DateTime.Today.AddYears(-18);
     }

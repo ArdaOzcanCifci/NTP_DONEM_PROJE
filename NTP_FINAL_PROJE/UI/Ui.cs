@@ -181,9 +181,55 @@ internal static class Ui
         }
         catch (Exception ex)
         {
-            XtraMessageBox.Show("Beklenmeyen hata: " + ex.Message, "Hata",
+            // Veritabani hatalarinda asil neden ic istisnadadir.
+            XtraMessageBox.Show("Beklenmeyen hata: " + ex.GetBaseException().Message, "Hata",
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
+    }
+
+    // "Yeni Kayit" modu: GridView odaktaki satiri tamamen birakmaya izin vermedigi icin mod ayrica tutulur.
+    // Bu modda satir vurgusu kapanir ve SeciliId null doner; Guncelle/Sil onceki kayda uygulanmaz.
+    public static void YeniKayitModu(GridView view, bool acik)
+    {
+        view.Tag = acik;
+        view.OptionsSelection.EnableAppearanceFocusedRow = !acik;
+        view.OptionsSelection.EnableAppearanceHideSelection = !acik;
+    }
+
+    public static bool YeniKayitModunda(GridView view) => view.Tag is true;
+
+    public static int? SeciliId(GridView view)
+    {
+        if (YeniKayitModunda(view) || view.FocusedRowHandle < 0) return null;
+        return Convert.ToInt32(view.GetFocusedRowCellValue("Id"));
+    }
+
+    // Satir secilince formu doldurur ve yeni kayit modundan cikar (ayni satira yeniden tiklansa bile).
+    public static void SecimIzle(GridView view, Action doldur)
+    {
+        view.FocusedRowChanged += (_, e) =>
+        {
+            if (e.FocusedRowHandle < 0) return;
+            YeniKayitModu(view, false);
+            doldur();
+        };
+        view.RowClick += (_, _) =>
+        {
+            if (!YeniKayitModunda(view)) return;
+            YeniKayitModu(view, false);
+            doldur();
+        };
+    }
+
+    // Listeyi yeniler, ayni kaydi (yoksa ilk satiri) secili birakir. Satir kalmadiysa false doner.
+    public static bool ListeyiYukle(GridView view, object veri, int? seciliId)
+    {
+        view.GridControl.DataSource = veri;
+        if (view.RowCount == 0) return false;
+        int satir = seciliId == null ? GridControl.InvalidRowHandle : view.LocateByValue("Id", seciliId.Value);
+        view.FocusedRowHandle = satir >= 0 ? satir : 0;
+        YeniKayitModu(view, false);
+        return true;
     }
 
     public static bool Onay(string mesaj) =>
@@ -198,8 +244,17 @@ internal static class Ui
     {
         public override string GetLocalizedString(DevExpress.XtraGrid.Localization.GridStringId id)
         {
-            if (id.ToString().Contains("Find")) return "Ara";
-            return base.GetLocalizedString(id);
+            return id switch
+            {
+                DevExpress.XtraGrid.Localization.GridStringId.FindControlFindButton => "Ara",
+                DevExpress.XtraGrid.Localization.GridStringId.FindControlClearButton => "Temizle",
+                DevExpress.XtraGrid.Localization.GridStringId.FindControlNextButton => "Sonraki",
+                DevExpress.XtraGrid.Localization.GridStringId.FindControlPrevButton => "Önceki",
+                DevExpress.XtraGrid.Localization.GridStringId.FindNullPrompt => "Listede ara...",
+                DevExpress.XtraGrid.Localization.GridStringId.MenuColumnFindFilterShow => "Arama Panelini Göster",
+                DevExpress.XtraGrid.Localization.GridStringId.MenuColumnFindFilterHide => "Arama Panelini Gizle",
+                _ => base.GetLocalizedString(id)
+            };
         }
     }
 

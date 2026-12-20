@@ -10,14 +10,14 @@ public static class AppConfig
         string yol = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
         if (!File.Exists(yol))
             throw new FileNotFoundException(
-                "appsettings.json bulunamadi. appsettings.example.json dosyasini kopyalayip " +
-                "appsettings.json adini verin ve baglanti dizesi ile API anahtarini doldurun.", yol);
+                "appsettings.json bulunamadı. appsettings.example.json dosyasını kopyalayıp " +
+                "appsettings.json adını verin ve bağlantı dizesi ile API anahtarını doldurun.", yol);
         return JsonDocument.Parse(File.ReadAllText(yol));
     });
 
     public static string ConnectionString =>
         Belge.Value.RootElement.GetProperty("ConnectionStrings").GetProperty("PostgreSQL").GetString()
-        ?? throw new InvalidOperationException("ConnectionStrings:PostgreSQL bos olamaz.");
+        ?? throw new InvalidOperationException("ConnectionStrings:PostgreSQL boş olamaz.");
 
     // Asistanin kullandigi servis: OpenRouter (sabit ana model + tek yedek).
     public static string OpenRouterApiKey => Ayar("OpenRouter", "ApiKey", "");

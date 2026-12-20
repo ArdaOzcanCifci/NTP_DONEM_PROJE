@@ -33,6 +33,11 @@ public class EgitmenPage : UserControl, IYenilenebilir
         Ui.Kolon(_view, "Rol", "Rol Bilgisi", 170);
 
         var panel = new EditorPaneli("Eğitmen Bilgileri", "Kurslarda ders veren eğitmenin iletişim ve branş bilgileri.");
+        _ad.Properties.MaxLength = AlanSinirlari.KisiAd;
+        _soyad.Properties.MaxLength = AlanSinirlari.KisiAd;
+        _email.Properties.MaxLength = AlanSinirlari.Email;
+        _telefon.Properties.MaxLength = AlanSinirlari.Telefon;
+        _brans.Properties.MaxLength = AlanSinirlari.Brans;
         panel.Ekle("Ad", _ad);
         panel.Ekle("Soyad", _soyad);
         panel.Ekle("E-posta", _email);
@@ -45,14 +50,15 @@ public class EgitmenPage : UserControl, IYenilenebilir
 
         Ui.SayfaKur(this, Ui.GridAlani(grid, "Eğitmen Listesi", (_, _) => Temizle()), panel);
 
-        _view.FocusedRowChanged += (_, _) => Doldur();
+        Ui.SecimIzle(_view, Doldur);
         Ui.HataYakala(Yenile);
     }
 
     public void Yenile()
     {
+        int? secili = SeciliId();
         _egitmenler = _servis.Listele();
-        _view.GridControl.DataSource = _egitmenler.Select(e => new
+        var satirlar = _egitmenler.Select(e => new
         {
             e.Id,
             e.Ad,
@@ -64,14 +70,10 @@ public class EgitmenPage : UserControl, IYenilenebilir
             Rol = e.RolBilgisi()
         }).ToList();
 
-        if (_view.RowCount > 0) _view.FocusedRowHandle = 0; else Temizle();
+        if (Ui.ListeyiYukle(_view, satirlar, secili)) Doldur(); else Temizle();
     }
 
-    private int? SeciliId()
-    {
-        if (_view.FocusedRowHandle < 0) return null;
-        return Convert.ToInt32(_view.GetFocusedRowCellValue("Id"));
-    }
+    private int? SeciliId() => Ui.SeciliId(_view);
 
     private void Doldur()
     {
@@ -90,6 +92,7 @@ public class EgitmenPage : UserControl, IYenilenebilir
 
     private void Temizle()
     {
+        Ui.YeniKayitModu(_view, true);
         _ad.Text = _soyad.Text = _email.Text = _telefon.Text = _brans.Text = _biyografi.Text = "";
     }
 

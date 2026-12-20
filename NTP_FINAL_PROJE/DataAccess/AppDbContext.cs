@@ -17,28 +17,28 @@ public class AppDbContext : DbContext
         mb.Entity<Egitmen>(e =>
         {
             e.ToTable("egitmenler");
-            e.Property(x => x.Ad).HasMaxLength(50).IsRequired();
-            e.Property(x => x.Soyad).HasMaxLength(50).IsRequired();
-            e.Property(x => x.Email).HasMaxLength(100);
-            e.Property(x => x.Telefon).HasMaxLength(20);
-            e.Property(x => x.Brans).HasMaxLength(60);
+            e.Property(x => x.Ad).HasMaxLength(AlanSinirlari.KisiAd).IsRequired();
+            e.Property(x => x.Soyad).HasMaxLength(AlanSinirlari.KisiAd).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(AlanSinirlari.Email);
+            e.Property(x => x.Telefon).HasMaxLength(AlanSinirlari.Telefon);
+            e.Property(x => x.Brans).HasMaxLength(AlanSinirlari.Brans);
         });
 
         mb.Entity<Ogrenci>(e =>
         {
             e.ToTable("ogrenciler");
-            e.Property(x => x.Ad).HasMaxLength(50).IsRequired();
-            e.Property(x => x.Soyad).HasMaxLength(50).IsRequired();
-            e.Property(x => x.Email).HasMaxLength(100);
-            e.Property(x => x.Telefon).HasMaxLength(20);
-            e.Property(x => x.Sehir).HasMaxLength(40);
+            e.Property(x => x.Ad).HasMaxLength(AlanSinirlari.KisiAd).IsRequired();
+            e.Property(x => x.Soyad).HasMaxLength(AlanSinirlari.KisiAd).IsRequired();
+            e.Property(x => x.Email).HasMaxLength(AlanSinirlari.Email);
+            e.Property(x => x.Telefon).HasMaxLength(AlanSinirlari.Telefon);
+            e.Property(x => x.Sehir).HasMaxLength(AlanSinirlari.Sehir);
             e.Ignore(x => x.Yas);
         });
 
         mb.Entity<Kurs>(e =>
         {
             e.ToTable("kurslar");
-            e.Property(x => x.Ad).HasMaxLength(100).IsRequired();
+            e.Property(x => x.Ad).HasMaxLength(AlanSinirlari.KursAd).IsRequired();
             e.Property(x => x.Ucret).HasColumnType("numeric(10,2)");
             e.HasOne(x => x.Egitmen)
                 .WithMany(x => x.Kurslar)
