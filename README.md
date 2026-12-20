@@ -4,6 +4,8 @@ Nesne Tabanlı Programlama (2. sınıf) dönem projesi. Bir eğitim/kurs merkezi
 kurs, eğitmen, öğrenci ve kayıt işlemlerini yöneten; yapay zeka (OpenRouter) destekli
 kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 
+**Proje raporu:** [KursPro_Proje_Raporu.pdf](rapor/KursPro_Proje_Raporu.pdf)
+
 ## Teknolojiler
 
 | Katman | Teknoloji |
@@ -51,6 +53,9 @@ powershell -ExecutionPolicy Bypass -File kurulum/derle.ps1
    ```bash
    psql -U postgres -d kurs_yonetim -f database/kurs_yonetim.sql
    ```
+
+   > **Dikkat:** Bu script mevcut tabloları silip örnek verilerle yeniden oluşturur. Kullanımdaki bir
+   > veritabanında çalıştırırsanız tüm kayıtlar silinir.
 
 2. **Ayarlar**: `NTP_FINAL_PROJE/appsettings.example.json` dosyasını
    `appsettings.json` olarak kopyalayın ve doldurun:
