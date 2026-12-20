@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.0</Version>
+    <Product>KursPro</Product>
     <ApplicationIcon>Resources\kurspro.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -20,7 +22,10 @@
   <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <!-- Parola ve API anahtari kurulum paketine girmez; dosyayi kurulum sihirbazi olusturur. -->
+      <CopyToPublishDirectory>Never</CopyToPublishDirectory>
     </None>
+    <EmbeddedResource Include="..\database\kurs_yonetim.sql" LogicalName="kurs_yonetim.sql" />
   </ItemGroup>
 
 </Project>

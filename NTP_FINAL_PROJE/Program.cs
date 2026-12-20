@@ -20,17 +20,18 @@ namespace NTP_FINAL_PROJE
 
             try
             {
-                using var db = DbContextFactory.Create();
-                if (!db.Database.CanConnect())
-                {
-                    XtraMessageBox.Show(
-                        "PostgreSQL veritabanına bağlanılamadı.\n\n" +
-                        "1. PostgreSQL servisinin çalıştığından emin olun.\n" +
-                        "2. appsettings.json içindeki bağlantı dizesini kontrol edin.\n" +
-                        "3. database/kurs_yonetim.sql dosyasını çalıştırarak veritabanını oluşturun.",
-                        "Veritabanı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }
+                VeritabaniKurulum.Hazirla();
+            }
+            catch (Npgsql.NpgsqlException ex)
+            {
+                XtraMessageBox.Show(
+                    "PostgreSQL veritabanına bağlanılamadı.\n\n" +
+                    "1. PostgreSQL'in kurulu ve servisinin çalışır durumda olduğundan emin olun.\n" +
+                    "2. Şu dosyadaki sunucu, kullanıcı adı ve parolayı kontrol edin:\n" +
+                    Path.Combine(AppContext.BaseDirectory, "appsettings.json") + "\n\n" +
+                    "Ayrıntı: " + ex.Message,
+                    "Veritabanı Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
             }
             catch (Exception ex)
             {
