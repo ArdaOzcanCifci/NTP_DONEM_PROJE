@@ -19,25 +19,12 @@ public static class AppConfig
         Belge.Value.RootElement.GetProperty("ConnectionStrings").GetProperty("PostgreSQL").GetString()
         ?? throw new InvalidOperationException("ConnectionStrings:PostgreSQL bos olamaz.");
 
-    public static string GeminiApiKey =>
-        Belge.Value.RootElement.GetProperty("Gemini").GetProperty("ApiKey").GetString() ?? string.Empty;
+    // Asistanin kullandigi servis: OpenRouter (tek, sabit model).
+    public static string OpenRouterApiKey => Ayar("OpenRouter", "ApiKey", "");
+    public static string OpenRouterModel => Ayar("OpenRouter", "Model", "google/gemma-4-31b-it:free");
 
-    public static string GeminiModel =>
-        Belge.Value.RootElement.GetProperty("Gemini").TryGetProperty("Model", out var m)
-            ? m.GetString() ?? "gemini-3.5-flash-lite"
-            : "gemini-3.5-flash-lite";
-
-    // Istege bagli: ana model yogunsa sirayla denenecek yedek modeller.
-    public static List<string> GeminiYedekModeller
-    {
-        get
-        {
-            var liste = new List<string>();
-            if (Belge.Value.RootElement.GetProperty("Gemini").TryGetProperty("YedekModeller", out var y) &&
-                y.ValueKind == JsonValueKind.Array)
-                foreach (var e in y.EnumerateArray())
-                    if (e.GetString() is { Length: > 0 } ad) liste.Add(ad);
-            return liste;
-        }
-    }
+    // Bolum veya alan yoksa ya da bossa varsayilani dondurur.
+    private static string Ayar(string bolum, string alan, string varsayilan) =>
+        Belge.Value.RootElement.TryGetProperty(bolum, out var b) && b.TryGetProperty(alan, out var d) &&
+        d.GetString() is { Length: > 0 } deger ? deger : varsayilan;
 }

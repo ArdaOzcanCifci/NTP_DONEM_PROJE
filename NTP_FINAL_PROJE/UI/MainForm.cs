@@ -83,7 +83,7 @@ public class MainForm : XtraForm
         SayfaEkle(yonetim, "Kayıtlar", "Öğrencilerin satın aldığı eğitimler, durum ve notları",
             Tema.Sembol.Kayit, Tema.Uyari, new KayitPage());
         var ai = Grup("YAPAY ZEKA");
-        SayfaEkle(ai, "AI Asistan", "Gemini destekli kurs danışmanı ve sohbet asistanı",
+        SayfaEkle(ai, "AI Asistan", "Yapay zeka destekli kurs danışmanı ve sohbet asistanı",
             Tema.Sembol.Robot, Tema.Mor, new AsistanPage());
 
         _menu.ElementClick += (_, e) =>
@@ -200,7 +200,7 @@ public class MainForm : XtraForm
         };
         kutu.Controls.Add(new Label
         {
-            Text = "Gemini AI destekli", Dock = DockStyle.Fill, Font = Tema.Kalin, ForeColor = Tema.BirincilKoyu,
+            Text = "Yapay zeka destekli", Dock = DockStyle.Fill, Font = Tema.Kalin, ForeColor = Tema.BirincilKoyu,
             TextAlign = ContentAlignment.MiddleLeft
         });
         kutu.Controls.Add(new PictureBox

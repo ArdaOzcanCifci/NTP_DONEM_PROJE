@@ -211,7 +211,7 @@ internal class MesajSatiri : Control
         return p;
     }
 
-    // Gemini'nin markdown ciktisini DevExpress HTML etiketlerine cevirir.
+    // Modelin markdown ciktisini DevExpress HTML etiketlerine cevirir.
     private static string HtmlYap(string metin)
     {
         var satirlar = metin.Replace("\r", "").Replace("<", "‹").Replace(">", "›").Split('\n');

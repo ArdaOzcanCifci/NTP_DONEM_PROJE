@@ -5,10 +5,10 @@ using NTP_FINAL_PROJE.Models;
 
 namespace NTP_FINAL_PROJE.UI;
 
-// Gemini destekli sohbet asistani ve ogrenciye ozel kurs danismani.
+// OpenRouter destekli sohbet asistani ve ogrenciye ozel kurs danismani.
 public class AsistanPage : UserControl, IYenilenebilir
 {
-    private readonly IAIService _ai = new GeminiService();
+    private readonly IAIService _ai = new OpenRouterService();
     private readonly KursService _kursServis = new();
     private readonly OgrenciService _ogrenciServis = new();
     private readonly KayitService _kayitServis = new();
@@ -124,7 +124,7 @@ public class AsistanPage : UserControl, IYenilenebilir
 
         var ipucu = new Label
         {
-            Text = "Enter: gönder   •   Shift+Enter: yeni satır   •   Yanıtlar Google Gemini ile üretilir, kontrol ederek kullanın.",
+            Text = "Enter: gönder   •   Shift+Enter: yeni satır   •   Yanıtlar yapay zeka ile üretilir, kontrol ederek kullanın.",
             Dock = DockStyle.Bottom, Height = 22, ForeColor = Tema.IkincilMetin,
             Font = new Font("Segoe UI", 8F), TextAlign = ContentAlignment.BottomLeft
         };
