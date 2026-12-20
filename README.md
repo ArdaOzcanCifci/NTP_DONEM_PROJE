@@ -1,7 +1,7 @@
 # Eğitim / Kurs Yönetim Sistemi
 
 Nesne Tabanlı Programlama (2. sınıf) dönem projesi. Bir eğitim/kurs merkezinin
-kurs, eğitmen, öğrenci ve kayıt işlemlerini yöneten; Google Gemini destekli
+kurs, eğitmen, öğrenci ve kayıt işlemlerini yöneten; yapay zeka (OpenRouter) destekli
 kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 
 ## Teknolojiler
@@ -11,7 +11,7 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 | Dil / Platform | C#, .NET 10, Windows Forms |
 | Arayüz | DevExpress 26.1 (GridControl, XtraEditors, AccordionControl, NavigationFrame, WXI skin) |
 | Veritabanı | PostgreSQL + Entity Framework Core (Npgsql) |
-| Yapay Zeka | Google Gemini API (`HttpClient` ile, varsayılan `gemini-3.5-flash-lite` + yedek modeller) |
+| Yapay Zeka | OpenRouter API (`HttpClient` ile, sabit model: `google/gemma-4-31b-it:free`) |
 | Geliştirme Ortamı | Visual Studio 2026 |
 
 ## Özellikler
@@ -21,9 +21,9 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 - Girdi doğrulama ve anlamlı Türkçe hata/uyarı mesajları
 - **Özet paneli**: istatistik kartları, kategori bazlı doluluk/satış özeti ve aktif eğitimler listesi
 - **Kurs takibi**: doluluk oranı ilerleme çubuğu, Aktif / Dolu / Pasif durum rozetleri
-- **AI Asistan**: sohbet balonlu arayüz; seçilen öğrencinin geçmişine göre Gemini'den kurs önerisi,
+- **AI Asistan**: sohbet balonlu arayüz; seçilen öğrencinin geçmişine göre kurs önerisi,
   katalog hakkında serbest soru-cevap, sohbet geçmişini hatırlayan takip soruları ve hızlı soru butonları
-- Gemini yoğun (503) / kota (429) / zaman aşımı hatası verirse yedek modellere otomatik geçiş
+- Tek sabit model; yoğunluk, günlük kota veya 20 sn zaman aşımında anlaşılır Türkçe hata mesajı
 - Sol menülü (AccordionControl) modern arayüz, grid üzerinde yerleşik arama (DevExpress Find Panel)
 
 ## Kurulum / Çalıştırma
@@ -41,8 +41,9 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 2. **Ayarlar**: `NTP_FINAL_PROJE/appsettings.example.json` dosyasını
    `appsettings.json` olarak kopyalayın ve doldurun:
    - `ConnectionStrings:PostgreSQL` → kendi PostgreSQL parolanız
-   - `Gemini:ApiKey` → [aistudio.google.com](https://aistudio.google.com) adresinden alınan ücretsiz API anahtarı
-   - `Gemini:Model` / `Gemini:YedekModeller` (isteğe bağlı) → kullanılacak model ve sırayla denenecek yedekler
+   - `OpenRouter:ApiKey` → [openrouter.ai/keys](https://openrouter.ai/keys) adresinden alınan ücretsiz API anahtarı
+     (ücretsiz modellerde sınır: dakikada 20, günde 50 istek)
+   - `OpenRouter:Model` (isteğe bağlı) → kullanılacak sabit model
 
    > `appsettings.json` `.gitignore` ile repo dışında tutulur; parola ve anahtar paylaşılmaz.
 
@@ -63,12 +64,12 @@ UI/          → DevExpress formları, sayfalar, Tema (renk/ikon) ve sohbet bile
 Business/    → İş kuralları ve doğrulama (KursService, KayitService, ...)
 DataAccess/  → EF Core DbContext + generic Repository (veri erişimi)
 Models/      → Varlık sınıfları (Kisi, Egitmen, Ogrenci, Kurs, Kayit)
-AI/          → IAIService + GeminiService (yapay zeka entegrasyonu)
+AI/          → IAIService + KursAsistaniTabani (soyut) → OpenRouterService
 ```
 
 ### Kullanılan OOP Kavramları
 
-- **Kalıtım + çok biçimlilik**: soyut `Kisi` sınıfından `Egitmen` ve `Ogrenci` türer; `RolBilgisi()` her alt sınıfta farklı davranır.
+- **Kalıtım + çok biçimlilik**: soyut `Kisi` sınıfından `Egitmen` ve `Ogrenci` türer; `RolBilgisi()` her alt sınıfta farklı davranır. Soyut `KursAsistaniTabani` istemleri hazırlar; `OpenRouterService` `Gonder` metodunu OpenRouter API'sine göre ezer.
 - **Kapsülleme**: `Kayit.Not` property'si 0–100 aralığını setter içinde doğrular; `Kurs.KalanKontenjan` hesaplanan salt-okunur özelliktir.
 - **Arayüzler**: `IRepository<T>` (generic veri erişim sözleşmesi), `IAIService`, `IYenilenebilir`.
 - **Generic yapılar**: `Repository<T>`, `List<T>`, `Dictionary<KursKategorisi, List<Kurs>>`.
@@ -85,4 +86,4 @@ AI/          → IAIService + GeminiService (yapay zeka entegrasyonu)
 
 Bu proje geliştirilirken yapay zeka kod yardımından yararlanılmıştır (ders föyü
 gereği beyan). Uygulamanın AI Asistan sayfası, kurs kataloğunu ve öğrenci
-geçmişini bağlam olarak Google Gemini API'sine göndererek öneri/yanıt üretir.
+geçmişini bağlam olarak OpenRouter API'sine göndererek öneri/yanıt üretir.
