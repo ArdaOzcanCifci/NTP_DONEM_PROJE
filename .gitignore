@@ -7,6 +7,5 @@ obj/
 appsettings.json
 *.user
 
-# Kurulum paketi ciktilari
+# Kurulum paketinin ara dosyalari (setup: kurulum/cikti/)
 kurulum/yayin/
-kurulum/cikti/
