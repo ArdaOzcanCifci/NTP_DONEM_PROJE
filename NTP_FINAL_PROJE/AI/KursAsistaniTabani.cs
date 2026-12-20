@@ -64,11 +64,12 @@ public abstract class KursAsistaniTabani : IAIService
     {
         var sb = new StringBuilder();
         bool? oncekiAktif = null;
-        // Aktif ve pasif kurslar ayri basliklarda verilir; model ikisini karistirmasin.
-        foreach (var k in katalog.OrderByDescending(k => k.Aktif))
+        // Aktif ve pasif kurslar ayri basliklarda, ucuzdan pahaliya sirali verilir;
+        // model ikisini karistirmasin ve "en ucuz" sorularinda siraya bakabilsin.
+        foreach (var k in katalog.OrderByDescending(k => k.Aktif).ThenBy(k => k.Ucret))
         {
             if (k.Aktif != oncekiAktif)
-                sb.AppendLine(k.Aktif ? "AKTİF KURSLAR (satışta):" : "PASİF KURSLAR (satışta değil, önerilemez):");
+                sb.AppendLine(k.Aktif ? "AKTİF KURSLAR (satışta, en ucuzdan en pahalıya sıralı):" : "PASİF KURSLAR (satışta değil, önerilemez, en ucuzdan en pahalıya sıralı):");
             oncekiAktif = k.Aktif;
             sb.AppendLine(
                 $"- {k.Ad} | Kategori: {k.Kategori} | Ücret: {k.Ucret:N0} TL | " +

@@ -11,7 +11,7 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 | Dil / Platform | C#, .NET 10, Windows Forms |
 | Arayüz | DevExpress 26.1 (GridControl, XtraEditors, AccordionControl, NavigationFrame, WXI skin) |
 | Veritabanı | PostgreSQL + Entity Framework Core (Npgsql) |
-| Yapay Zeka | OpenRouter API (`HttpClient` ile, sabit model: `nvidia/nemotron-3.5-super-vl:free`) |
+| Yapay Zeka | OpenRouter API (`HttpClient` ile, ana model: `nvidia/nemotron-3.5-super-vl:free`, yedek: `nvidia/nemotron-3.5-lightning:free`) |
 | Geliştirme Ortamı | Visual Studio 2026 |
 
 ## Özellikler
@@ -23,7 +23,7 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
 - **Kurs takibi**: doluluk oranı ilerleme çubuğu, Aktif / Dolu / Pasif durum rozetleri
 - **AI Asistan**: sohbet balonlu arayüz; seçilen öğrencinin geçmişine göre kurs önerisi,
   katalog hakkında serbest soru-cevap, sohbet geçmişini hatırlayan takip soruları ve hızlı soru butonları
-- Tek sabit model; yoğunluk, günlük kota veya 20 sn zaman aşımında anlaşılır Türkçe hata mesajı
+- Sabit ana model, hata verirse aynı istekte tek yedek modele geçiş; ikisi de yanıt veremezse yoğunluk, günlük kota veya 20 sn zaman aşımında anlaşılır Türkçe hata mesajı
 - Sol menülü (AccordionControl) modern arayüz, grid üzerinde yerleşik arama (DevExpress Find Panel)
 
 ## Kurulum / Çalıştırma
@@ -43,7 +43,8 @@ kurs önerisi ve asistan özelliği bulunan masaüstü uygulaması.
    - `ConnectionStrings:PostgreSQL` → kendi PostgreSQL parolanız
    - `OpenRouter:ApiKey` → [openrouter.ai/keys](https://openrouter.ai/keys) adresinden alınan ücretsiz API anahtarı
      (ücretsiz modellerde sınır: dakikada 20, günde 50 istek)
-   - `OpenRouter:Model` (isteğe bağlı) → kullanılacak sabit model
+   - `OpenRouter:Model` (isteğe bağlı) → kullanılacak ana model
+   - `OpenRouter:YedekModel` (isteğe bağlı) → ana model hata verirse geçilecek model
 
    > `appsettings.json` `.gitignore` ile repo dışında tutulur; parola ve anahtar paylaşılmaz.
 

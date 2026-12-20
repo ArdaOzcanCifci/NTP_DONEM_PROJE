@@ -6,7 +6,8 @@ using NTP_FINAL_PROJE.DataAccess;
 namespace NTP_FINAL_PROJE.AI;
 
 // OpenRouter API'sine HttpClient ile baglanan yapay zeka servisi.
-// Tek ve sabit bir model kullanir; hata olursa baska model denemeden hemen kullaniciya bildirir.
+// Sabit ana modeli kullanir. Ana model hata verirse OpenRouter ayni istek icinde yedek modele gecer;
+// ikisi de yanit veremezse hata kullaniciya bildirilir.
 public class OpenRouterService : KursAsistaniTabani
 {
     private const string Url = "https://openrouter.ai/api/v1/chat/completions";
@@ -20,7 +21,8 @@ public class OpenRouterService : KursAsistaniTabani
                 "OpenRouter API anahtarı tanımlı değil. openrouter.ai/keys adresinden ücretsiz bir anahtar alıp " +
                 "appsettings.json içindeki OpenRouter:ApiKey alanına yazın ve uygulamayı yeniden başlatın.");
 
-        string model = AppConfig.OpenRouterModel;
+        // Sira onemlidir: once ana model, sonra yedek.
+        string[] modeller = new[] { AppConfig.OpenRouterModel, AppConfig.OpenRouterYedekModel }.Distinct().ToArray();
         var icerikler = new List<object> { new { role = "system", content = SistemTalimati } };
         icerikler.AddRange(mesajlar.Select(m =>
             (object)new { role = m.KullaniciMi ? "user" : "assistant", content = m.Metin }));
@@ -29,7 +31,7 @@ public class OpenRouterService : KursAsistaniTabani
         istek.Headers.TryAddWithoutValidation("Authorization", "Bearer " + anahtar);
         istek.Content = JsonContent.Create(new
         {
-            model,
+            models = modeller,
             messages = icerikler,
             temperature = 0.6,
             max_tokens = 1500,
@@ -45,8 +47,8 @@ public class OpenRouterService : KursAsistaniTabani
             if (!yanit.IsSuccessStatusCode)
                 throw HataOlustur((int)yanit.StatusCode, HataMesaji(json) ?? yanit.ReasonPhrase ?? "");
 
-            string metin = YanitMetni(json);
-            SonKullanilanModel = model;
+            string metin = YanitMetni(json, out string? model);
+            SonKullanilanModel = model ?? modeller[0];
             return metin;
         }
         catch (OperationCanceledException) when (!iptal.IsCancellationRequested)
@@ -64,10 +66,12 @@ public class OpenRouterService : KursAsistaniTabani
         }
     }
 
-    private static string YanitMetni(string json)
+    // Yanit metnini ve yaniti gercekten ureten modelin adini okur.
+    private static string YanitMetni(string json, out string? model)
     {
         using var belge = JsonDocument.Parse(json);
         var kok = belge.RootElement;
+        model = kok.TryGetProperty("model", out var md) ? md.GetString() : null;
 
         // OpenRouter, saglayici hatalarini bazen 200 koduyla ve "error" alaniyla dondurur.
         if (kok.TryGetProperty("error", out var hata) && hata.ValueKind == JsonValueKind.Object)
@@ -94,7 +98,7 @@ public class OpenRouterService : KursAsistaniTabani
         429 when ayrinti.Contains("per-day") =>
             "Günlük ücretsiz istek hakkınız doldu. Hak her gün 03:00'te (Türkiye saati) yenilenir.",
         429 when ayrinti.Contains("per-min") => "Dakikalık istek sınırına ulaşıldı. Bir dakika sonra tekrar deneyin.",
-        429 or 500 or 502 or 503 or 504 => "Model şu an yoğun. Lütfen biraz sonra tekrar deneyin.",
+        429 or 500 or 502 or 503 or 504 => "Yapay zeka modelleri şu an yoğun. Lütfen biraz sonra tekrar deneyin.",
         _ => "Yapay zeka servisi hata verdi."
     } + $"\nAyrıntı: {kod} {ayrinti}");
 }

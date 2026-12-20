@@ -19,9 +19,10 @@ public static class AppConfig
         Belge.Value.RootElement.GetProperty("ConnectionStrings").GetProperty("PostgreSQL").GetString()
         ?? throw new InvalidOperationException("ConnectionStrings:PostgreSQL bos olamaz.");
 
-    // Asistanin kullandigi servis: OpenRouter (tek, sabit model).
+    // Asistanin kullandigi servis: OpenRouter (sabit ana model + tek yedek).
     public static string OpenRouterApiKey => Ayar("OpenRouter", "ApiKey", "");
     public static string OpenRouterModel => Ayar("OpenRouter", "Model", "nvidia/nemotron-3.5-super-vl:free");
+    public static string OpenRouterYedekModel => Ayar("OpenRouter", "YedekModel", "nvidia/nemotron-3.5-lightning:free");
 
     // Bolum veya alan yoksa ya da bossa varsayilani dondurur.
     private static string Ayar(string bolum, string alan, string varsayilan) =>
